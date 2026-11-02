@@ -1,3 +1,6 @@
 pandas
 openpyxl
 python-calamine
+SQLAlchemy
+PyMySQL
+python-dotenv

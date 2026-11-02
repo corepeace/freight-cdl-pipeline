@@ -46,6 +46,7 @@ Connecticut delineation uses pandas' `calamine` engine; `.xlsx` files use
 Each data folder has its own README with its workflow, file descriptions,
 source details, and run instructions:
 
+- [CrossWalk/README.md](./CrossWalk/README.md)
 - [FAF_BTS/README.md](./FAF_BTS/README.md)
 - [QCEW/README.md](./QCEW/README.md)
 
