@@ -19,10 +19,29 @@ planned Gap Index analysis.
 
 ```text
 freight-cdl-pipeline/
+├── CrossWalk/  # county-to-FAF region crosswalk builder and source workbooks
 ├── FAF_BTS/    # FAF freight data preparation and loading
 ├── QCEW/       # QCEW labor data preparation and loading
 └── README.md   # Project overview and repository guide
 ```
+
+## County-to-FAF crosswalk
+
+Install the crosswalk dependencies with
+`python -m pip install -r .\CrossWalk\requirements.txt`, then, after building
+`QCEW/dim_county.csv`, run
+`python .\CrossWalk\build_region_crosswalk.py` from the repository root.
+Use the same Python executable for installation and execution. The Census
+inputs include both `.xlsx` and legacy `.xls` workbooks, so the script uses
+`openpyxl` and `python-calamine` respectively.
+The script uses the Census and BTS workbooks in `CrossWalk/`, writes
+`CrossWalk/xwalk_region_county.csv`, and validates that each in-scope QCEW
+county has exactly one FAF region. Puerto Rico, the U.S. Virgin Islands, and
+QCEW's synthetic unknown-area rows are excluded. The output's `area_fips` and
+`faf_region_id` columns align with the bridge-table keys in
+`QCEW/schema_mysql.sql`; the other columns document the mapping. The `.xls`
+Connecticut delineation uses pandas' `calamine` engine; `.xlsx` files use
+`openpyxl`.
 
 Each data folder has its own README with its workflow, file descriptions,
 source details, and run instructions:
