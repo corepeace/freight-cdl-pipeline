@@ -181,7 +181,22 @@ cython_debug/
 .cursorindexingignore
 # Database Credentials
 .env
+**/aiven_config.env
 
 # Large Data Files
 *.csv
 *.zip
+
+# Public, derived project datasets intentionally included in this repository.
+!QCEW/dim_county.csv
+!QCEW/dim_naics.csv
+!QCEW/fact_qcew_2018_2023.csv
+!QCEW/ARCHIVE/qcew_2024_2025_combined_freight_labor.csv
+!FAF_BTS/dim_faf_region.csv
+!FAF_BTS/dim_sctg.csv
+!FAF_BTS/fact_faf_truck_2018_2023.csv
+
+# Raw source extracts remain local; some exceed GitHub's 100 MB file limit.
+QCEW/ARCHIVE/2024.annual.singlefile.csv
+QCEW/ARCHIVE/2025.annual.singlefile.csv
+FAF_BTS/FAF5.7.1_2018-2024.csv
