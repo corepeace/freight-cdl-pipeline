@@ -25,6 +25,9 @@ freight-cdl-pipeline/
 ├── CrossWalk/  # county-to-FAF region crosswalk builder and source workbooks
 ├── FAF_BTS/    # FAF freight data preparation and loading
 ├── QCEW/       # QCEW labor data preparation and loading
+├── gap_index_query.sql  # Builds regional views and ranks freight-labor gaps
+├── remainder_sensitivity_check.sql  # Gap Index sensitivity check
+├── suppressed_coverage_check.sql    # QCEW suppression coverage by FAF region
 └── README.md   # Project overview and repository guide
 ```
 
@@ -52,6 +55,36 @@ source details, and run instructions:
 - [CrossWalk/README.md](./CrossWalk/README.md)
 - [FAF_BTS/README.md](./FAF_BTS/README.md)
 - [QCEW/README.md](./QCEW/README.md)
+
+## Analysis SQL
+
+The root SQL files are analysis queries that use the loaded FAF and QCEW
+tables; they do not build or load the prepared datasets:
+
+- `gap_index_query.sql` first checks the stored QCEW industry-code values,
+  then creates views aggregating private trucking and warehousing
+  employment, and inbound truck tonnage, by FAF region and year. Its main
+  query calculates the 2018–2023 freight-tonnage growth percentage minus
+  employment growth percentage (the Gap Index), identifies the 15 regions
+  with the most 2023 inbound tonnage, and returns the five with the highest
+  Gap Index. Review the industry-code check before relying on its `484` and
+  `493` filters.
+- `remainder_sensitivity_check.sql` recalculates the 2018–2023 difference
+  between freight-tonnage growth and employment growth (the Gap Index),
+  excluding regions whose names start with `Remainder of`. It reports the
+  five highest Gap Index values among the 15 regions with the most 2023
+  inbound truck tonnage. It requires the `vw_region_labor_annual` and
+  `vw_region_inbound_truck_tons` views created by `gap_index_query.sql` and
+  the `dim_faf_region` table to already exist. The name filter does not
+  exclude whole-state regions that lack the `Remainder of` prefix.
+- `suppressed_coverage_check.sql` reports the percentage of suppressed
+  QCEW county-industry-year rows among rows present in `fact_qcew`, for
+  private trucking (NAICS 484) and warehousing (NAICS 493), grouped by FAF
+  region, and returns the 20 regions with the highest suppression
+  percentage. It requires the loaded `fact_qcew`, `xwalk_region_county`, and
+  `dim_faf_region` tables. Despite the SQL comment's mention of missing
+  coverage, this query measures suppression among present rows; it does not
+  count missing rows or estimate coverage against an expected total.
 
 ## Safe handling and data availability
 
