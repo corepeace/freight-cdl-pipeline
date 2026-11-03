@@ -1,9 +1,12 @@
 # Freight + labor analysis pipeline
 
-This repository organizes the data-preparation workflows for the ANLY 615
-semester project. The project compares freight activity with labor-market
-conditions in trucking and warehousing over time, and prepares data for the
-planned Gap Index analysis.
+This repository contains a reproducible analytics pipeline for connecting
+regional freight activity with labor-market conditions in trucking and
+warehousing. It integrates freight-flow and employment data, standardizes
+them across time, and maps county-level labor measures to freight regions.
+The resulting data can help analysts identify geographic and industry gaps
+between freight demand and workforce capacity to inform operational planning,
+workforce investment, and regional strategy.
 
 ## Project data
 
