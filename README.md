@@ -69,6 +69,11 @@ tables; they do not build or load the prepared datasets:
   with the most 2023 inbound tonnage, and returns the five with the highest
   Gap Index. Review the industry-code check before relying on its `484` and
   `493` filters.
+- `cdl_school_opportunity_query.sql` ranks FAF regions on trucking
+  employment, employment growth, inbound truck tonnage, and tonnage growth.
+  It is an initial demand-indicator screen, not a measure of CDL-school
+  availability or proof of school viability; school locations and capacity
+  data would be needed to identify underserved areas.
 - `remainder_sensitivity_check.sql` recalculates the 2018–2023 difference
   between freight-tonnage growth and employment growth (the Gap Index),
   excluding regions whose names start with `Remainder of`. It reports the
