@@ -8,6 +8,14 @@ The resulting data can help analysts identify geographic and industry gaps
 between freight demand and workforce capacity to inform operational planning,
 workforce investment, and regional strategy.
 
+> [!IMPORTANT]
+> **Exploring CDL school opportunities?** Start with
+> [`cdl_school_opportunity_query.sql`](./cdl_school_opportunity_query.sql).
+> It ranks FAF regions using trucking employment and freight activity to
+> highlight areas for further investigation. It is a demand screen—not proof
+> of an unmet training need or a viable school location. CDL school locations
+> and capacity or enrollment data are needed to assess underserved areas.
+
 ## Project data
 
 - **FAF** measures freight flows, including truck tonnage and value by
@@ -25,6 +33,7 @@ freight-cdl-pipeline/
 ├── CrossWalk/  # county-to-FAF region crosswalk builder and source workbooks
 ├── FAF_BTS/    # FAF freight data preparation and loading
 ├── QCEW/       # QCEW labor data preparation and loading
+├── cdl_school_opportunity_query.sql  # CDL training-market demand screen
 ├── gap_index_query.sql  # Builds regional views and ranks freight-labor gaps
 ├── remainder_sensitivity_check.sql  # Gap Index sensitivity check
 ├── suppressed_coverage_check.sql    # QCEW suppression coverage by FAF region
