@@ -64,6 +64,22 @@ flowchart LR
 
 ## What the main scripts do
 
+### `download_raw_qcew.py` — download the raw source files
+
+Run this separate script to save the unfiltered annual QCEW CSVs from BLS into
+the `raw data source` folder beside the scripts:
+
+```powershell
+& $python .\download_raw_qcew.py
+```
+
+Use the `$python` executable set in the Quick start section below.
+It downloads one CSV for each year from 2018 through 2023 for NAICS 484
+(truck transportation) and 493 (warehousing and storage). Files are named
+`qcew_<year>_naics_<code>_<industry>.csv`. These are raw BLS downloads; they
+have not been filtered to county/private-sector rows or cleaned for suppressed
+measures. The script creates the output folder if it does not already exist.
+
 ### `clean_qcew.py` — download and prepare
 
 This is the standard way to rebuild the QCEW tables. It:
@@ -156,6 +172,7 @@ Make sure `aiven_config.env` is in this folder and contains `DB_HOST`,
 
 | File | Role in the workflow |
 |---|---|
+| `download_raw_qcew.py` | Downloads the original annual QCEW CSVs into `raw data source/`. |
 | `clean_qcew.py` | Active BLS downloader and CSV-preparation script. |
 | `load_qcew_normalized.py` | Loads the three prepared QCEW CSVs into Aiven. |
 | `schema_mysql.sql` | Creates the normalized project schema, including QCEW, FAF, and crosswalk tables. |
