@@ -49,7 +49,7 @@ The workflow is:
 | 4. Map counties to freight regions | [Crosswalk README](<../../CrossWalk/README.md>), [crosswalk builder](<../../CrossWalk/build_region_crosswalk.py>), [crosswalk loader](<../../CrossWalk/load_xwalk_region_county.py>) | How county FIPS keys are matched to FAF regions and how the script checks coverage and duplicates. |
 | 5. Compare freight and labor | [Gap Index query](<../../gap_index_query.sql>), [CDL opportunity screen](<../../cdl_school_opportunity_query.sql>) | How SQL joins the normalized tables, aggregates by region/year, and calculates indicators. Read each query's comments and limitations before interpreting its output. |
 | 6. Read from the database | [database.py](<../../visualizations/database.py>), [datawrangling.py](<../../visualizations/datawrangling.py>) | How the visualization code asks the shared helper for a table as a Pandas DataFrame. The current chart scripts request `fact_faf`. |
-| 7. Make and inspect charts | [histogram.py](<../../visualizations/histogram.py>), [boxplot.py](<../../visualizations/boxplot.py>), [dashboard scaffold](<../../visualizations/visualizations.py>) | How the standalone charts summarize FAF data and how the current Streamlit/Plotly scaffold differs from those scripts. |
+| 7. Make and inspect charts | [histogram.py](<../../visualizations/histogram.py>), [boxplot.py](<../../visualizations/boxplot.py>), [region_trends.py](<../../visualizations/region_trends.py>), [dashboard scaffold](<../../visualizations/visualizations.py>) | How the standalone charts summarize FAF data, how `region_trends.py` rebuilds the Power BI wages/tons/ratio page from FAF + QCEW through the crosswalk, and how the current Streamlit/Plotly scaffold differs from those scripts. |
 
 ## Course PDFs connected to the project
 
@@ -97,7 +97,14 @@ data columns or credentials.
 - **Outliers:** A point beyond the whiskers is a value worth investigating,
   not automatic proof of a data error. The chart does not label those points
   with FAF region names.
-- Both scripts use `get_data_as_df("fact_faf")` from `database.py`; that
+- **Region trends:** `region_trends.py` recreates the Power BI page: total
+  annual wages, total inbound truck tons, and the tons-to-wages ratio by
+  region and year, plus a summary table with the 2018-to-2023 ratio change.
+  Its totals match the Power BI table. The top eight regions by 2023 tonnage
+  are colored and the rest are gray. The summary CSV adds each region's
+  county count and suppressed-row percentage, because suppressed wages are
+  left out of the sums and make the ratio look higher.
+- The histogram and boxplot use `get_data_as_df("fact_faf")` from `database.py`; that
   database helper is the project-specific connection, not the professor's
   SQLite example. Running the scripts requires the local database settings.
 
