@@ -8,6 +8,13 @@ The resulting data can help analysts identify geographic and industry gaps
 between freight demand and workforce capacity to inform operational planning,
 workforce investment, and regional strategy.
 
+## Learning the project scripts
+
+The [ANLY 615 learning map](./docs/learning-resources/PROJECT_READINGS.md)
+connects the project workflow to the course PDF topics and the professor's
+class and homework examples. The course PDFs remain in the course/Perusall
+and are not copied into this repository.
+
 > [!IMPORTANT]
 > **Exploring CDL school opportunities?** Start with
 > [`cdl_school_opportunity_query.sql`](./cdl_school_opportunity_query.sql).
