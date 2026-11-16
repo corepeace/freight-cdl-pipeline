@@ -93,9 +93,63 @@ is not the desired interpreter, substitute its full path in both commands.
 The builder validates complete in-scope coverage and unique county mappings
 before writing `xwalk_region_county.csv`.
 
-The output columns are `area_fips` (county key), `county_name`, `state_name`,
-`faf_region_id` (assigned FAF5 region), `cfs_area_name` (matched area name),
-and `match_type` (`cbsa`, `csa`, `remainder`, or `manual_override`).
+### Output CSV columns
+
+| Column | Meaning | Stored in MySQL bridge table? |
+|---|---|---|
+| `area_fips` | Five-character QCEW county FIPS code. | Yes; foreign key to `dim_county.area_fips`. |
+| `county_name` | Readable county name from the QCEW county dimension. | No; already available as `dim_county.area_title`. |
+| `state_name` | State name from the QCEW county dimension. | No; already available in `dim_county`. |
+| `faf_region_id` | Three-character FAF5 region assigned to the county. | Yes; foreign key to `dim_faf_region.faf_region_id`. |
+| `cfs_area_name` | Name of the CFS area used for the match. | No; kept in the CSV as descriptive audit information. |
+| `match_type` | How the match was made: `cbsa`, `csa`, `remainder`, or `manual_override`. | No; kept in the CSV to explain the assignment. |
+
+The CSV keeps descriptive columns so a person can review how each assignment
+was made. The database table is a lean bridge table and stores only
+`area_fips` and `faf_region_id`; the [loader](./load_xwalk_region_county.py)
+selects only those two columns.
+
+### How the keys relate in MySQL
+
+The table definition is in [schema_mysql.sql](../QCEW/schema_mysql.sql). In
+`xwalk_region_county`:
+
+| Bridge-table column | Key role | References |
+|---|---|---|
+| `area_fips` | First part of the composite primary key; also a foreign key. | `dim_county.area_fips` |
+| `faf_region_id` | Second part of the composite primary key; also a foreign key. | `dim_faf_region.faf_region_id` |
+
+`dim_county.area_fips` and `dim_faf_region.faf_region_id` are primary keys in
+their respective dimension tables; the bridge columns reference those keys.
+The composite primary key `(area_fips, faf_region_id)` prevents the same
+county-to-region pair from being inserted twice. By itself, it would allow a
+county to appear with more than one region. This builder applies a stricter
+rule: every in-scope county must have exactly one region. Many counties can
+still map to the same FAF region.
+
+The foreign keys ensure that each county and FAF region already exists in
+its dimension table. To aggregate QCEW employment by FAF region, the project
+joins the county fact table through the crosswalk, then uses the region key:
+
+```sql
+SELECT
+    r.faf_region_id,
+    r.faf_region_name,
+    q.year,
+    SUM(q.annual_avg_emplvl) AS total_emplvl
+FROM fact_qcew AS q
+JOIN xwalk_region_county AS x ON x.area_fips = q.area_fips
+JOIN dim_faf_region AS r ON r.faf_region_id = x.faf_region_id
+WHERE q.own_code = 5
+  AND q.industry_code IN ('484', '493')
+GROUP BY r.faf_region_id, r.faf_region_name, q.year;
+```
+
+In the first join, `q.area_fips` matches the crosswalk's county key. In the
+second, the crosswalk's FAF key matches the region dimension's primary key.
+FAF freight data is already keyed by destination region (`fact_faf.dms_dest`),
+so it can be grouped by or joined on that same FAF region ID without using
+the county crosswalk.
 
 ## Load into MySQL (optional)
 

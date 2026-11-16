@@ -117,5 +117,5 @@ SELECT
     qcew_rows_2018,
     qcew_rows_2023
 FROM ranked
-ORDER BY opportunity_score DESC
+ORDER BY opportunity_score DESC, faf_region_id ASC
 LIMIT 15;
