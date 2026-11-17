@@ -90,6 +90,13 @@ tables; they do not build or load the prepared datasets:
   It is an initial demand-indicator screen, not a measure of CDL-school
   availability or proof of school viability; school locations and capacity
   data would be needed to identify underserved areas.
+- `cdl_region_year_panel.sql` returns one row per FAF region per year
+  (2018–2023): NAICS 484 trucking jobs, establishments, wages, QCEW
+  suppression counts, and inbound truck tons/value. It feeds the CDL
+  quadrant chart and dashboard; growth rates and scores are computed in
+  pandas so the dashboard sliders don't re-query the database.
+- `cdl_commodity_mix.sql` returns inbound truck tons by region, SCTG2
+  commodity, and year (2018, 2023) for the dashboard drill-down.
 - `remainder_sensitivity_check.sql` recalculates the 2018–2023 difference
   between freight-tonnage growth and employment growth (the Gap Index),
   excluding regions whose names start with `Remainder of`. It reports the
@@ -106,6 +113,31 @@ tables; they do not build or load the prepared datasets:
   `dim_faf_region` tables. Despite the SQL comment's mention of missing
   coverage, this query measures suppression among present rows; it does not
   count missing rows or estimate coverage against an expected total.
+
+## CDL school opportunity charts (live database only)
+
+Course rule: every chart script connects to MySQL with SQLAlchemy and
+loads data with `pd.read_sql()`. No CSV exports are used as inputs.
+Credentials come from `DATABASE_URL` or the git-ignored
+`CrossWalk/aiven_config.env`.
+
+| Script (in `Question/`) | Business question | Output |
+|---|---|---|
+| `best_6_cdl_market_quadrant.py` | Which city markets are adding trucking jobs **and** raising pay faster than the U.S.? | `best_6_cdl_market_quadrant.png` (slide chart, top 10 labelled) |
+| `cdl_dashboard.py` | Same, interactive: tunable score weights, animated 2018→2023 bubble chart, score breakdown, per-market trends and commodity mix | Streamlit app |
+| `best_5_cdl_school_opportunity.py` | Freight growth vs job growth for all regions (gap view) | `cdl_growth_gap_story.png` |
+| `cdl_db.py` | Shared connection, region labels, metrics, and score | — |
+
+Run from the repository root:
+
+```powershell
+py -m pip install pandas matplotlib sqlalchemy pymysql streamlit plotly
+py Question\best_6_cdl_market_quadrant.py
+py -m streamlit run Question\cdl_dashboard.py
+```
+
+All of these are screens. They do not measure existing CDL schools,
+capacity, enrolment, or tuition.
 
 ## Safe handling and data availability
 

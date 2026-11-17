@@ -3,6 +3,21 @@
 This file records notable changes to the project by date. Dates use the
 project's local time (Central Time).
 
+## November 16, 2026
+
+- Live data showed the freight-minus-jobs gap is mostly driven by job changes:
+  U.S. truck tons fell 1.5% from 2018 to 2023 while trucking jobs rose 3.6%
+  and pay rose 23%. The CDL story was reframed around jobs added and pay
+  pressure.
+- Added `cdl_region_year_panel.sql` and `cdl_commodity_mix.sql`.
+- Added `Question/cdl_db.py` (shared live connection and metrics),
+  `Question/best_6_cdl_market_quadrant.py` (slide chart) and
+  `Question/cdl_dashboard.py` (Streamlit/Plotly dashboard). All query MySQL
+  live with `pd.read_sql()`, per the course requirement; no CSV inputs.
+- `Question/best_5_cdl_school_opportunity.py` now uses `cdl_db.py`, flags
+  small-base (<500 jobs), rest-of-state and whole-state regions, and fixes
+  part-state labels (e.g. "New York metro (PA part)").
+
 ## November 15, 2026
 
 - Added `visualizations/region_trends.py`, a pandas/matplotlib version of the

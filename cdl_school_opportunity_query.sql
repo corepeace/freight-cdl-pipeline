@@ -19,8 +19,8 @@
 --   * QCEW suppressed values are NULL. SUM() omits those values, so
 --     employment totals may be incomplete; suppression counts are included
 --     to help flag regions that need review.
---   * Only regions with positive 2018 employment and tonnage and data in
---     both selected years are ranked. The output is limited to 15 regions.
+--   * Regions with positive 2018 employment and tonnage are ranked.
+--     No row limit is applied to the output.
 --   * Run against the current fact_faf schema created by
 --     FAF_BTS/fix_faf_schema.sql.
 -- =====================================================================
@@ -117,5 +117,4 @@ SELECT
     qcew_rows_2018,
     qcew_rows_2023
 FROM ranked
-ORDER BY opportunity_score DESC, faf_region_id ASC
-LIMIT 15;
+ORDER BY ranked.opportunity_score DESC, ranked.faf_region_id ASC;
