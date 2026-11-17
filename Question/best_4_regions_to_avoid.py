@@ -1,11 +1,13 @@
 """
-ANLY 615 — BEST CHART, Q4: Which regions have a negative gap and should be avoided?
+ANLY 615 — BEST CHART, Q4: Which regions have a negative gap and should
+be avoided?
 
 All top-15 metros are negative, so the U.S. gap is the cut-off:
   Avoid / short-term only = gap worse than the U.S. gap
   Selective entry          = negative, but better than the U.S. gap
-Answer chart: dumbbell (freight growth vs. job growth) for each top-15 metro, sorted by
-gap, colored by class. The longer the bar, the bigger the oversupply.
+Answer chart: dumbbell (freight growth vs. job growth) for each top-15
+metro, sorted by gap and colored by class. The longer the bar, the bigger
+the oversupply.
 Uses the prepared CSVs in FAF_BTS, QCEW, and CrossWalk (same build as best_0).
 """
 
@@ -32,19 +34,27 @@ regions = pd.read_csv(PROJECT_DIR / "FAF_BTS" / "dim_faf_region.csv",
 
 # Freight: inbound truck tons by FAF zone x year
 faf["faf_zone"] = faf["dms_dest"].str.zfill(3)
-freight = (faf[faf["year"].between(YEARS[0], YEARS[-1])]
-           .groupby(["faf_zone", "year"], as_index=False)["tons_thousand"].sum()
-           .rename(columns={"tons_thousand": "tons_k"}))
+freight = (
+    faf[faf["year"].between(YEARS[0], YEARS[-1])]
+    .groupby(["faf_zone", "year"], as_index=False)["tons_thousand"]
+    .sum()
+    .rename(columns={"tons_thousand": "tons_k"})
+)
 
 # Labor: private 484 + 493 county jobs, balanced panel, short gaps interpolated
 qcew["area_fips"] = qcew["area_fips"].str.zfill(5)
-qcew["industry_code"] = pd.to_numeric(qcew["industry_code"]).astype(int).astype(str)
+qcew["industry_code"] = pd.to_numeric(
+    qcew["industry_code"]).astype(int).astype(str)
 qcew = qcew[qcew["own_code"].eq(5)
             & qcew["industry_code"].isin(["484", "493"])
             & ~qcew["area_fips"].str.endswith("999")
             & ~qcew["area_fips"].str[:2].isin(["72", "78"])]
-employment = qcew.pivot_table(index=["area_fips", "industry_code"], columns="year",
-                              values="annual_avg_emplvl", aggfunc="first").reindex(columns=YEARS)
+employment = qcew.pivot_table(
+    index=["area_fips", "industry_code"],
+    columns="year",
+    values="annual_avg_emplvl",
+    aggfunc="first",
+).reindex(columns=YEARS)
 balanced = (employment[YEARS[0]].notna() & employment[YEARS[-1]].notna()
             & (employment.isna().sum(axis=1) <= 2))
 employment = employment.interpolate(axis=1, limit=2, limit_area="inside")
@@ -52,9 +62,14 @@ employment = employment.loc[balanced].stack().rename("emp_total").reset_index()
 
 crosswalk["area_fips"] = crosswalk["area_fips"].str.zfill(5)
 crosswalk["faf_zone"] = crosswalk["faf_region_id"].str.zfill(3)
-employment = employment.merge(crosswalk[["area_fips", "faf_zone"]], on="area_fips",
-                              how="left", validate="many_to_one")
-labor = employment.groupby(["faf_zone", "year"], as_index=False)["emp_total"].sum()
+employment = employment.merge(
+    crosswalk[["area_fips", "faf_zone"]],
+    on="area_fips",
+    how="left",
+    validate="many_to_one",
+)
+labor = employment.groupby(["faf_zone", "year"], as_index=False)[
+    "emp_total"].sum()
 
 panel = freight.merge(labor, on=["faf_zone", "year"], how="left")
 
@@ -64,51 +79,101 @@ us_gap = us_growth["tons_k"] - us_growth["emp_total"]
 
 # Gap index per zone, then the top 15 metros by 2023 inbound truck tons
 regions["faf_zone"] = regions["faf_region_id"].str.zfill(3)
-crosswalk["is_metro"] = crosswalk["cfs_area_name"].str.contains("CFS Area", case=False, na=False)
+crosswalk["is_metro"] = crosswalk["cfs_area_name"].str.contains(
+    "CFS Area", case=False, na=False)
 start = panel[panel["year"] == 2018].set_index("faf_zone")
 end = panel[panel["year"] == 2023].set_index("faf_zone")
 gap = pd.DataFrame(index=end.index)
-gap["faf_name"] = gap.index.map(regions.set_index("faf_zone")["faf_region_name_short"])
+gap["faf_name"] = gap.index.map(regions.set_index("faf_zone")[
+                                "faf_region_name_short"])
 gap["tons_k_2023"] = end["tons_k"]
 gap["tons_growth_pct"] = (end["tons_k"] / start["tons_k"] - 1) * 100
 gap["emp_growth_pct"] = (end["emp_total"] / start["emp_total"] - 1) * 100
 gap["gap_index"] = gap["tons_growth_pct"] - gap["emp_growth_pct"]
-gap["is_metro"] = crosswalk.groupby("faf_zone")["is_metro"].any().reindex(gap.index).fillna(False)
+gap["is_metro"] = crosswalk.groupby(
+    "faf_zone")["is_metro"].any().reindex(gap.index).fillna(False)
 
-top15 = (gap[gap["is_metro"]].sort_values("tons_k_2023", ascending=False).head(15)
-         .sort_values("gap_index").reset_index(drop=True))
+top15 = (
+    gap[gap["is_metro"]]
+    .sort_values("tons_k_2023", ascending=False)
+    .head(15)
+    .sort_values("gap_index")
+    .reset_index(drop=True)
+)
 top15["entry_class"] = top15["gap_index"].apply(
-    lambda g: "Prioritize" if g >= 0 else ("Avoid / short-term only" if g < us_gap else "Selective entry"))
+    lambda gap: (
+        "Prioritize"
+        if gap >= 0
+        else ("Avoid / short-term only" if gap < us_gap else "Selective entry")
+    )
+)
 
-print("=== TABLE: NEGATIVE-GAP CLASSIFICATION, TOP 15 (MOST NEGATIVE FIRST) ===")
-print(top15[["faf_name", "tons_growth_pct", "emp_growth_pct", "gap_index", "entry_class"]]
-      .round(1).to_string(index=False))
+print(
+    "=== TABLE: NEGATIVE-GAP CLASSIFICATION, TOP 15 "
+    "(MOST NEGATIVE FIRST) ==="
+)
+print(
+    top15[
+        [
+            "faf_name",
+            "tons_growth_pct",
+            "emp_growth_pct",
+            "gap_index",
+            "entry_class",
+        ]
+    ].round(1).to_string(index=False)
+)
 print(f"\nU.S. gap (cut-off): {us_gap:.1f} points")
 print(top15["entry_class"].value_counts().to_string())
 
 # ---------------------------------------------------------------------------
 # 2. THE ANSWER CHART (pandas + matplotlib dumbbell)
 # ---------------------------------------------------------------------------
-class_colors = {"Avoid / short-term only": "firebrick", "Selective entry": "orange",
-                "Prioritize": "seagreen"}
+class_colors = {
+    "Avoid / short-term only": "firebrick",
+    "Selective entry": "orange",
+    "Prioritize": "seagreen",
+}
 line_colors = top15["entry_class"].map(class_colors)
 
 fig, ax = plt.subplots(figsize=(10, 6.5))
 ax.hlines(top15["faf_name"], top15["tons_growth_pct"], top15["emp_growth_pct"],
           colors=line_colors, linewidth=5, alpha=0.6)
-top15.plot.scatter(x="tons_growth_pct", y="faf_name", ax=ax, color="steelblue", s=70,
-                   label="Inbound truck tons growth", zorder=3)
-top15.plot.scatter(x="emp_growth_pct", y="faf_name", ax=ax, color="black", s=70,
-                   label="Trucking + warehousing job growth", zorder=3)
+top15.plot.scatter(
+    x="tons_growth_pct",
+    y="faf_name",
+    ax=ax,
+    color="steelblue",
+    s=70,
+    label="Inbound truck tons growth",
+    zorder=3,
+)
+top15.plot.scatter(
+    x="emp_growth_pct",
+    y="faf_name",
+    ax=ax,
+    color="black",
+    s=70,
+    label="Trucking + warehousing job growth",
+    zorder=3,
+)
 for i, row in top15.iterrows():
-    ax.text(row["emp_growth_pct"] + 2, i, f"gap {row['gap_index']:.0f}", va="center", fontsize=8)
+    ax.text(
+        row["emp_growth_pct"] + 2,
+        i,
+        f"gap {row['gap_index']:.0f}",
+        va="center",
+        fontsize=8)
 ax.axvline(0, color="black", linewidth=0.8)
 handles, labels = ax.get_legend_handles_labels()
-handles += [plt.Line2D([], [], color=c, linewidth=5, alpha=0.6) for c in class_colors.values()][:2]
+handles += [plt.Line2D([], [], color=c, linewidth=5, alpha=0.6)
+            for c in class_colors.values()][:2]
 labels += list(class_colors)[:2]
 ax.legend(handles, labels, loc="upper right", fontsize=8)
-ax.set_title(f"Regions to Avoid: Jobs Grew Far Faster Than Freight, 2018–2023\n"
-             f"(red = gap worse than the U.S. gap of {us_gap:.1f} pts)")
+ax.set_title(
+    "Regions to Avoid: Jobs Grew Far Faster Than Freight, 2018–2023\n"
+    f"(red = gap worse than the U.S. gap of {us_gap:.1f} pts)"
+)
 ax.set_xlabel("Growth 2018–2023 (%)")
 ax.set_ylabel("")
 ax.set_xlim(-15, top15["emp_growth_pct"].max() + 15)

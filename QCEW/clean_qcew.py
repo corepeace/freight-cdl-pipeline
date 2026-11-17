@@ -77,7 +77,10 @@ def download_title_table(name: str) -> pd.DataFrame:
 
 def main():
     """Download, validate, clean, and write the project's QCEW CSV extracts."""
-    print("Step 1: downloading BLS industry slices (2018-2023, NAICS 484 & 493)...")
+    print(
+        "Step 1: downloading BLS industry slices "
+        "(2018-2023, NAICS 484 & 493)..."
+    )
     frames = []
     for year in YEARS:
         for industry in INDUSTRIES:
@@ -92,13 +95,16 @@ def main():
     missing_by_year = coverage.apply(lambda col: (col == 0).any(), axis=0)
     gaps = missing_by_year[missing_by_year].index.tolist()
     if gaps:
-        print(f"  WARNING: agglvl_code(s) {gaps} are missing in at least one year. "
-              f"Inspect before trusting year-over-year comparisons.")
+        print(
+            f"  WARNING: agglvl_code(s) {gaps} are missing in at least one "
+            "year. Inspect before trusting year-over-year comparisons."
+        )
     else:
         print("  OK: every geography level present in every year.")
 
     print("\nStep 3: filtering to county-level, private-sector rows...")
-    county = raw[(raw["agglvl_code"] == "75") & (raw["own_code"] == "5")].copy()
+    county = raw[(raw["agglvl_code"] == "75") &
+                 (raw["own_code"] == "5")].copy()
     print(f"  {len(county)} rows after filtering (agglvl_code=75, own_code=5)")
 
     print("\nStep 4: fixing suppression (disclosure_code == 'N')...")
@@ -117,15 +123,21 @@ def main():
     fact_qcew = fact_qcew.rename(columns={"disclosure_code": "is_suppressed"})
     fact_qcew["is_suppressed"] = fact_qcew["is_suppressed"] == "N"
 
-    supp_rate = fact_qcew.groupby(["year", "industry_code"])["is_suppressed"].mean()
+    supp_rate = fact_qcew.groupby(["year", "industry_code"])[
+        "is_suppressed"].mean()
     print("  Suppression rate by year/industry:")
     print(supp_rate)
 
-    fact_qcew.to_csv(os.path.join(OUT_DIR, "fact_qcew_2018_2023.csv"), index=False)
+    fact_qcew.to_csv(
+        os.path.join(
+            OUT_DIR,
+            "fact_qcew_2018_2023.csv"),
+        index=False)
     print(f"  Wrote fact_qcew_2018_2023.csv ({len(fact_qcew)} rows)")
 
     print("\nStep 5: building dim_county and dim_naics...")
-    area_titles = download_title_table("area").drop_duplicates(subset="area_fips")
+    area_titles = download_title_table(
+        "area").drop_duplicates(subset="area_fips")
     county_fips = sorted(fact_qcew["area_fips"].unique())
     dim_county = area_titles[area_titles["area_fips"].isin(county_fips)].copy()
     dim_county["state_name"] = dim_county["area_title"].str.split(", ").str[-1]
@@ -133,13 +145,17 @@ def main():
     print(f"  Wrote dim_county.csv ({len(dim_county)} rows)")
 
     industry_titles = download_title_table("industry")
-    dim_naics = industry_titles[industry_titles["industry_code"].isin(["484", "493"])]
+    dim_naics = industry_titles[
+        industry_titles["industry_code"].isin(["484", "493"])
+    ]
     dim_naics.to_csv(os.path.join(OUT_DIR, "dim_naics.csv"), index=False)
     print(f"  Wrote dim_naics.csv ({len(dim_naics)} rows)")
 
-    print("\nDone. All three files are ready to import into Aiven via "
-          "Workbench's Table Data Import Wizard, in this order: "
-          "dim_naics -> dim_county -> fact_qcew.")
+    print(
+        "\nDone. All three files are ready to import into Aiven via "
+        "Workbench's Table Data Import Wizard, in this order: "
+        "dim_naics -> dim_county -> fact_qcew."
+    )
 
 
 if __name__ == "__main__":

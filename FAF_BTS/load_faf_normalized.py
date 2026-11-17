@@ -22,7 +22,10 @@ import pandas as pd
 from sqlalchemy import create_engine, text
 from dotenv import load_dotenv
 
-CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "aiven_config.env")
+CONFIG_FILE = os.path.join(
+    os.path.dirname(
+        os.path.abspath(__file__)),
+    "aiven_config.env")
 if not os.path.exists(CONFIG_FILE):
     raise FileNotFoundError(
         f"Could not find {CONFIG_FILE}\n"
@@ -52,11 +55,18 @@ engine = create_engine(
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+
 def load_table(csv_name, table_name, dtype_overrides=None):
     path = os.path.join(HERE, csv_name)
     df = pd.read_csv(path, dtype=dtype_overrides or {})
-    df.to_sql(table_name, engine, if_exists="append", index=False, chunksize=5000)
+    df.to_sql(
+        table_name,
+        engine,
+        if_exists="append",
+        index=False,
+        chunksize=5000)
     print(f"Loaded {len(df):>6} rows -> {table_name}")
+
 
 if __name__ == "__main__":
     # Dimensions before the fact table (FK constraints).
@@ -69,7 +79,8 @@ if __name__ == "__main__":
     )
 
     with engine.connect() as conn:
-        row_count = conn.execute(text("SELECT COUNT(*) FROM fact_faf")).scalar()
+        row_count = conn.execute(
+            text("SELECT COUNT(*) FROM fact_faf")).scalar()
         dup_count = conn.execute(text("""
             SELECT COUNT(*) FROM (
                 SELECT dms_dest, sctg2, year
@@ -78,8 +89,10 @@ if __name__ == "__main__":
                 HAVING COUNT(*) > 1
             ) dupes
         """)).scalar()
-        region_count = conn.execute(text("SELECT COUNT(*) FROM dim_faf_region")).scalar()
-        sctg_count = conn.execute(text("SELECT COUNT(*) FROM dim_sctg")).scalar()
+        region_count = conn.execute(
+            text("SELECT COUNT(*) FROM dim_faf_region")).scalar()
+        sctg_count = conn.execute(
+            text("SELECT COUNT(*) FROM dim_sctg")).scalar()
 
     print(f"\nfact_faf total rows: {row_count}")
     print(f"dim_faf_region rows: {region_count}")

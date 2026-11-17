@@ -6,8 +6,10 @@ MAIN BUSINESS QUESTION
     possible CDL training markets, based on the 15 highest screening scores?
 
 SUPPORTING QUESTIONS
-    1. Which regions rank highly across trucking employment and freight activity?
-    2. Did trucking employment and inbound truck tonnage grow from 2018 to 2023?
+    1. Which regions rank highly across trucking employment and freight
+       activity?
+    2. Did trucking employment and inbound truck tonnage grow from 2018
+       to 2023?
     3. How much QCEW employment data was suppressed in each region?
 
 SCORING
@@ -16,7 +18,8 @@ SCORING
       - trucking employment growth from 2018 to 2023
       - inbound truck tonnage in 2023
       - inbound truck tonnage growth from 2018 to 2023
-    The opportunity score is the equal-weight average of those four percentiles.
+    The opportunity score is the equal-weight average of those four
+    percentiles.
     The chart highlights the five highest scores among the top 15.
 
 LIMITATION
@@ -99,7 +102,7 @@ def build_engine() -> Engine:
 
 
 def build_opportunity_table() -> pd.DataFrame:
-    """Execute the SQL file and prepare its results for display and plotting."""
+    """Run the SQL query and prepare its results for plotting."""
     if not SQL_FILE.is_file():
         raise FileNotFoundError(f"Could not find SQL query file: {SQL_FILE}")
 
@@ -128,8 +131,9 @@ def build_opportunity_table() -> pd.DataFrame:
 
 
 def plot_opportunity_scores(top15: pd.DataFrame) -> None:
-    """Draw and save a ranked bar chart, highlighting the five highest scores."""
-    # barh draws the first row at the bottom, so reverse the ranking for display.
+    """Save and show the ranked chart with its top five scores highlighted."""
+    # barh draws the first row at the bottom, so reverse the ranking for
+    # display.
     chart_data = top15.sort_values("opportunity_score", ascending=True)
     colors = chart_data["shortlist"].map(
         {True: "seagreen", False: "lightgray"}
@@ -156,7 +160,8 @@ def plot_opportunity_scores(top15: pd.DataFrame) -> None:
     fig.text(
         0.01,
         0.01,
-        "Screening score only; it does not measure school supply or prove market viability.",
+        "Screening score only; it does not measure school supply "
+        "or prove market viability.",
         fontsize=8,
     )
     fig.tight_layout(rect=(0, 0.04, 1, 1))

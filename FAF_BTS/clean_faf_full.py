@@ -50,14 +50,17 @@ import sys
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RAW_FILENAME = "FAF5.7.1_2018-2024.csv"   # <-- edit if your extracted file is named differently
+# <-- edit if your extracted file is named differently
+RAW_FILENAME = "FAF5.7.1_2018-2024.csv"
 RAW_PATH = os.path.join(HERE, RAW_FILENAME)
 DIM_REGION_PATH = os.path.join(HERE, "dim_faf_region.csv")
 DIM_SCTG_PATH = os.path.join(HERE, "dim_sctg.csv")
 
-YEARS = [2018, 2019, 2020, 2021, 2022, 2023]   # 2024 intentionally excluded -- preliminary
+# 2024 intentionally excluded -- preliminary
+YEARS = [2018, 2019, 2020, 2021, 2022, 2023]
 TRUCK_MODE = "1"
-DOMESTIC_AND_IMPORT = {"1", "2"}                # excludes trade_type 3 (Export)
+# excludes trade_type 3 (Export)
+DOMESTIC_AND_IMPORT = {"1", "2"}
 CHUNK_SIZE = 500_000
 
 
@@ -67,12 +70,18 @@ def fail(message):
 
 
 def validate_inputs_exist():
-    missing = [p for p in (RAW_PATH, DIM_REGION_PATH, DIM_SCTG_PATH) if not os.path.exists(p)]
+    missing = [
+        p for p in (
+            RAW_PATH,
+            DIM_REGION_PATH,
+            DIM_SCTG_PATH) if not os.path.exists(p)]
     if missing:
         fail(
-            "Could not find the following input file(s):\n  " + "\n  ".join(missing) +
-            "\nMake sure the extracted FAF5.7.1 CSV (check RAW_FILENAME matches its real "
-            "name), and dim_faf_region.csv / dim_sctg.csv from build_faf_dims.py, "
+            "Could not find the following input file(s):\n  "
+            + "\n  ".join(missing)
+            + "\nMake sure the extracted FAF5.7.1 CSV "
+            "(check RAW_FILENAME matches its real name), "
+            "and dim_faf_region.csv / dim_sctg.csv from build_faf_dims.py, "
             "all sit in this same folder."
         )
 
@@ -83,7 +92,11 @@ def process():
         keep_cols += [f"tons_{y}", f"value_{y}"]
 
     # dtype=str on every code column -- this is the leading-zero fix.
-    dtype_map = {"dms_dest": str, "sctg2": str, "dms_mode": str, "trade_type": str}
+    dtype_map = {
+        "dms_dest": str,
+        "sctg2": str,
+        "dms_mode": str,
+        "trade_type": str}
 
     print(f"Reading {RAW_FILENAME} in chunks of {CHUNK_SIZE:,} rows "
           f"(this file is large; this may take a few minutes)...")
@@ -92,7 +105,8 @@ def process():
     rows_seen = 0
     rows_kept = 0
 
-    for chunk in pd.read_csv(RAW_PATH, usecols=keep_cols, dtype=dtype_map, chunksize=CHUNK_SIZE):
+    for chunk in pd.read_csv(RAW_PATH, usecols=keep_cols,
+                             dtype=dtype_map, chunksize=CHUNK_SIZE):
         rows_seen += len(chunk)
         filtered = chunk[
             (chunk["dms_mode"] == TRUCK_MODE) &
@@ -108,7 +122,8 @@ def process():
 
         for y in YEARS:
             tons_col, val_col = f"tons_{y}", f"value_{y}"
-            grouped = filtered.groupby(["dms_dest", "sctg2"])[[tons_col, val_col]].sum()
+            grouped = filtered.groupby(["dms_dest", "sctg2"])[
+                [tons_col, val_col]].sum()
             for (dest, sctg), (tons, val) in grouped.iterrows():
                 key = (dest, sctg, y)
                 if key not in totals:
@@ -116,7 +131,10 @@ def process():
                 totals[key][0] += tons
                 totals[key][1] += val
 
-    print(f"  Rows read: {rows_seen:,} | rows matching Truck+Domestic/Import filter: {rows_kept:,}")
+    print(
+        f"  Rows read: {rows_seen:,} | "
+        f"rows matching Truck+Domestic/Import filter: {rows_kept:,}"
+    )
 
     records = [
         {"dms_dest": d, "sctg2": s, "year": y, "tons_thousand": vals[0],
@@ -124,8 +142,12 @@ def process():
         for (d, s, y), vals in totals.items()
     ]
     fact_faf = pd.DataFrame.from_records(records)
-    fact_faf = fact_faf.sort_values(["dms_dest", "sctg2", "year"]).reset_index(drop=True)
-    print(f"  Aggregated to {len(fact_faf)} (destination, commodity, year) rows")
+    fact_faf = fact_faf.sort_values(
+        ["dms_dest", "sctg2", "year"]).reset_index(drop=True)
+    print(
+        f"  Aggregated to {len(fact_faf)} "
+        "(destination, commodity, year) rows"
+    )
     return fact_faf
 
 
@@ -138,7 +160,9 @@ def validate_against_dims(fact_faf):
     dupes = fact_faf.duplicated(subset=["dms_dest", "sctg2", "year"]).sum()
 
     print(f"\nValidation:")
-    print(f"  dms_dest values missing from dim_faf_region: {len(missing_dest)}")
+    print(
+        f"  dms_dest values missing from dim_faf_region: {len(missing_dest)}"
+    )
     print(f"  sctg2 values missing from dim_sctg: {len(missing_sctg)}")
     print(f"  duplicate (dms_dest, sctg2, year) rows: {dupes}")
 
@@ -153,7 +177,10 @@ def main():
     print("Step 0: validating inputs exist...")
     validate_inputs_exist()
 
-    print("\nStep 1: filtering to Truck mode + Domestic/Import, summing across origins...")
+    print(
+        "\nStep 1: filtering to Truck mode + Domestic/Import, "
+        "summing across origins..."
+    )
     fact_faf = process()
 
     print("\nStep 2: validating against dim_faf_region / dim_sctg...")

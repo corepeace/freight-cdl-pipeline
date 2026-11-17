@@ -17,12 +17,16 @@ folder as this script. That file should contain:
     DB_NAME=defaultdb
 """
 
+import ssl
 import os
 import pandas as pd
 from sqlalchemy import create_engine, text
 from dotenv import load_dotenv
 
-CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "aiven_config.env")
+CONFIG_FILE = os.path.join(
+    os.path.dirname(
+        os.path.abspath(__file__)),
+    "aiven_config.env")
 if not os.path.exists(CONFIG_FILE):
     raise FileNotFoundError(
         f"Could not find {CONFIG_FILE}\n"
@@ -43,7 +47,6 @@ DB_NAME = os.environ.get("DB_NAME", "defaultdb")
 # CERTIFICATE_VERIFY_FAILED error). This connects encrypted without
 # strictly validating the CA chain -- the same effective behavior as
 # Workbench's SSL "Require" mode (not "Verify CA").
-import ssl
 ssl_context = ssl.create_default_context()
 ssl_context.check_hostname = False
 ssl_context.verify_mode = ssl.CERT_NONE
@@ -56,11 +59,18 @@ engine = create_engine(
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+
 def load_table(csv_name, table_name, dtype_overrides=None):
     path = os.path.join(HERE, csv_name)
     df = pd.read_csv(path, dtype=dtype_overrides or {})
-    df.to_sql(table_name, engine, if_exists="append", index=False, chunksize=5000)
+    df.to_sql(
+        table_name,
+        engine,
+        if_exists="append",
+        index=False,
+        chunksize=5000)
     print(f"Loaded {len(df):>6} rows -> {table_name}")
+
 
 if __name__ == "__main__":
     # Order matters: dimensions before the fact table (FK constraints).
@@ -75,7 +85,8 @@ if __name__ == "__main__":
     # Verification, mirroring the old dashboard checks (row counts +
     # suppression flag), updated for the normalized schema:
     with engine.connect() as conn:
-        row_count = conn.execute(text("SELECT COUNT(*) FROM fact_qcew")).scalar()
+        row_count = conn.execute(
+            text("SELECT COUNT(*) FROM fact_qcew")).scalar()
         supp_count = conn.execute(
             text("SELECT COUNT(*) FROM fact_qcew WHERE is_suppressed = TRUE")
         ).scalar()
@@ -90,5 +101,5 @@ if __name__ == "__main__":
 
     print(f"\nfact_qcew total rows: {row_count}")
     print(f"Suppressed rows (is_suppressed = TRUE): {supp_count} "
-          f"({supp_count/row_count:.1%})")
+          f"({supp_count / row_count:.1%})")
     print(f"Duplicate primary keys: {dup_count} (should be 0)")

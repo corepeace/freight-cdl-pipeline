@@ -9,7 +9,8 @@ MAIN BUSINESS QUESTION (from gap_index_query.sql)
     and stores it, carriers, warehouses and CDL training providers may face
     labor pressure. Those regions are worth a closer look.
 
-    Gap Index = tonnage growth % (2018->2023) - employment growth % (2018->2023)
+    Gap Index = tonnage growth % (2018->2023)
+        - employment growth % (2018->2023)
       > 0  freight grew faster than jobs   (possible labor pressure)
       < 0  jobs grew faster than freight
 
@@ -143,10 +144,12 @@ def compute_gap_index(panel: pd.DataFrame) -> pd.DataFrame:
     }).reset_index()
 
     # Same guards as the SQL: growth from zero is undefined.
-    regions = regions[(regions["tons_2018"] > 0) & (regions["emplvl_2018"] > 0)]
+    regions = regions[(regions["tons_2018"] > 0) &
+                      (regions["emplvl_2018"] > 0)]
 
     regions["tonnage_growth_pct"] = (
-        (regions["tons_2023"] - regions["tons_2018"]) / regions["tons_2018"] * 100
+        (regions["tons_2023"] - regions["tons_2018"]) /
+        regions["tons_2018"] * 100
     )
     regions["employment_growth_pct"] = (
         (regions["emplvl_2023"] - regions["emplvl_2018"])
@@ -157,7 +160,8 @@ def compute_gap_index(panel: pd.DataFrame) -> pd.DataFrame:
     )
 
     # Data-quality flags.
-    quality = panel.groupby("faf_region_id")[["qcew_rows", "suppressed_rows"]].sum()
+    quality = panel.groupby("faf_region_id")[
+        ["qcew_rows", "suppressed_rows"]].sum()
     regions = regions.merge(quality, on="faf_region_id", how="left")
     regions["suppressed_pct"] = (
         100 * regions["suppressed_rows"] / regions["qcew_rows"]
@@ -192,12 +196,17 @@ def check_against_sql(regions: pd.DataFrame) -> pd.DataFrame:
         .nlargest(5, "gap_index")[["faf_region_id", "gap_index"]]
         .assign(gap_index=lambda d: d["gap_index"].round(1))
     )
-    comparison = sql_top5[["faf_region_id", "faf_region_name", "gap_index"]].merge(
-        pandas_top5, on="faf_region_id", how="outer",
+    comparison = sql_top5[
+        ["faf_region_id", "faf_region_name", "gap_index"]
+    ].merge(
+        pandas_top5,
+        on="faf_region_id",
+        how="outer",
         suffixes=("_sql", "_pandas"),
     )
     comparison["match"] = (
-        (comparison["gap_index_sql"] - comparison["gap_index_pandas"]).abs() < 0.11
+        (comparison["gap_index_sql"] -
+         comparison["gap_index_pandas"]).abs() < 0.11
     )
     return comparison
 
@@ -286,7 +295,10 @@ def plot_gap_bars(regions: pd.DataFrame, path: Path) -> None:
 
     # Note quality issues beside each bar so readers can weigh them.
     for y, (_, row) in enumerate(top.iterrows()):
-        note = f"{row['gap_index']:+.1f} pts · {row['suppressed_pct']:.0f}% suppressed"
+        note = (
+            f"{row['gap_index']:+.1f} pts · "
+            f"{row['suppressed_pct']:.0f}% suppressed"
+        )
         if row["is_remainder"]:
             note += " · remainder region"
         # Notes sit right of the bar end (positive) or right of zero

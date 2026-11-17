@@ -36,8 +36,9 @@ def plot_tonnage_distribution(
 def summarize_tonnage(regional_tonnage: pd.DataFrame) -> pd.DataFrame:
     """Return descriptive statistics and skew for regional tonnage."""
     values = regional_tonnage["tons_thousand"]
-    # describe() gives common summary measures; skew describes the distribution's
-    # asymmetry, such as a few regions having much higher totals than most.
+    # describe() gives common summary measures; skew describes the
+    # distribution's asymmetry, such as a few regions having much higher
+    # totals than most.
     summary = values.describe().to_frame("tons_thousand")
     summary.loc["skew"] = values.skew()
     summary.index.name = "statistic"
@@ -57,7 +58,8 @@ def main() -> None:
     )
 
     output_dir = Path(__file__).parent
-    # Save the histogram, a statistics table, and the five highest-tonnage regions.
+    # Save the histogram, a statistics table, and the five highest-tonnage
+    # regions.
     plot_tonnage_distribution(
         regional_tonnage,
         str(output_dir / "inbound_tonnage_histogram.png"),

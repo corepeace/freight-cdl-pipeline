@@ -58,7 +58,8 @@ def load_region_year() -> pd.DataFrame:
         "fact_faf", "WHERE is_preliminary = 0 AND year BETWEEN 2018 AND 2023"
     )
     tons = (
-        faf.groupby(["dms_dest", "year"], as_index=False)["tons_thousand"].sum()
+        faf.groupby(["dms_dest", "year"], as_index=False)[
+            "tons_thousand"].sum()
         .rename(columns={"dms_dest": "faf_region_id",
                          "tons_thousand": "total_tons"})
     )

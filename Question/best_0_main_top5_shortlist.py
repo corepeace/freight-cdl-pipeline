@@ -1,10 +1,11 @@
 """
 ANLY 615 — BEST CHART, Main Question
 Which 5 of the top 15 FAF metros (by 2023 inbound truck tons) have the largest
-Freight–Labor Gap Index?   Gap = % growth in truck tons − % growth in 484+493 jobs
+Freight–Labor Gap Index?
+Gap = % growth in truck tons − % growth in 484+493 jobs
 
-Answer chart: one ranked horizontal bar of the Gap Index, top 5 highlighted in green,
-with the national gap drawn as a benchmark line.
+Answer chart: one ranked horizontal bar of the Gap Index, top 5 highlighted
+in green, with the national gap drawn as a benchmark line.
 Uses the prepared CSVs in FAF_BTS, QCEW, and CrossWalk.
 """
 
@@ -46,7 +47,9 @@ freight = (faf[faf["year"].between(YEARS[0], YEARS[-1])]
            .rename(columns={"tons_thousand": "tons_k"}))
 
 qcew["area_fips"] = qcew["area_fips"].str.zfill(5)
-qcew["industry_code"] = pd.to_numeric(qcew["industry_code"], errors="raise").astype(int).astype(str)
+qcew["industry_code"] = pd.to_numeric(
+    qcew["industry_code"],
+    errors="raise").astype(int).astype(str)
 qcew = qcew[
     qcew["own_code"].eq(5)
     & qcew["industry_code"].isin(["484", "493"])
@@ -112,23 +115,36 @@ top15["shortlist"] = range(1, len(top15) + 1)
 top15["shortlist"] = top15["shortlist"] <= 5
 
 print("=== TABLE: TOP 15 METROS RANKED BY FREIGHT–LABOR GAP INDEX ===")
-print(top15[["tons_k_2023", "tons_growth_pct", "emp_growth_pct", "gap_index", "shortlist"]]
-      .round(1).to_string())
+print(
+    top15[
+        [
+            "tons_k_2023",
+            "tons_growth_pct",
+            "emp_growth_pct",
+            "gap_index",
+            "shortlist",
+        ]
+    ].round(1).to_string()
+)
 print(f"\nNational gap: {national_gap:.1f} points")
 
 # ---------------------------------------------------------------------------
 # 2. THE ANSWER CHART (pandas .plot)
 # ---------------------------------------------------------------------------
 colors = top15["shortlist"].map({True: "seagreen", False: "lightgray"})
-ax = top15["gap_index"].plot.barh(figsize=(10, 6), color=colors, edgecolor="black")
+ax = top15["gap_index"].plot.barh(
+    figsize=(10, 6), color=colors, edgecolor="black")
 ax.invert_yaxis()                                     # rank 1 at the top
 ax.axvline(0, color="black", linewidth=1)
 ax.axvline(national_gap, color="red", linestyle="--",
            label=f"U.S. gap ({national_gap:.1f} pts)")
 for i, value in enumerate(top15["gap_index"]):
     ax.text(value - 1, i, f"{value:.1f}", va="center", ha="right", fontsize=8)
-ax.set_title("Top 5 Metros to Prioritize: Largest Freight–Labor Gap, 2018–2023\n"
-             "(green = shortlist; all 15 are negative because jobs grew faster than freight)")
+ax.set_title(
+    "Top 5 Metros to Prioritize: Largest Freight–Labor Gap, 2018–2023\n"
+    "(green = shortlist; all 15 are negative because jobs grew faster "
+    "than freight)"
+)
 ax.set_xlabel("Freight–Labor Gap Index (truck-ton growth % − job growth %)")
 ax.set_ylabel("")
 ax.set_xlim(top15["gap_index"].min() - 12, 2)

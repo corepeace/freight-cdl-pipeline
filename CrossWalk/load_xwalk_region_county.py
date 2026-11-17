@@ -161,7 +161,11 @@ def main():
             f"{CSV_INPUT} not found -- run build_region_crosswalk.py first."
         )
 
-    df_full = pd.read_csv(CSV_INPUT, dtype={"area_fips": str, "faf_region_id": str})
+    df_full = pd.read_csv(
+        CSV_INPUT,
+        dtype={
+            "area_fips": str,
+            "faf_region_id": str})
     print(f"Loaded {len(df_full)} rows from {CSV_INPUT.name}")
 
     required_columns = {
@@ -170,12 +174,16 @@ def main():
     }
     missing_columns = required_columns.difference(df_full.columns)
     if missing_columns:
-        raise ValueError(f"CSV is missing expected columns: {sorted(missing_columns)}")
+        raise ValueError(
+            f"CSV is missing expected columns: {sorted(missing_columns)}"
+        )
 
     if df_full["area_fips"].duplicated().any():
-        raise ValueError("Duplicate area_fips values in CSV -- refusing to load.")
+        raise ValueError(
+            "Duplicate area_fips values in CSV -- refusing to load.")
     if df_full[["area_fips", "faf_region_id"]].isna().any().any():
-        raise ValueError("Null area_fips/faf_region_id in CSV -- refusing to load.")
+        raise ValueError(
+            "Null area_fips/faf_region_id in CSV -- refusing to load.")
 
     # Only area_fips + faf_region_id go into the database -- see module
     # docstring for why the other columns stay CSV-only.
@@ -221,19 +229,28 @@ def main():
             f"{TABLE_NAME} is using the {engine_name} storage engine, not "
             "InnoDB. This script's DELETE+INSERT rollback safety depends on "
             "a transactional engine -- refusing to run until the table is "
-            "confirmed or converted to InnoDB (ALTER TABLE xwalk_region_county "
-            "ENGINE=InnoDB)."
+            "confirmed or converted to InnoDB "
+            "(ALTER TABLE xwalk_region_county ENGINE=InnoDB)."
         )
-    print(f"Storage engine confirmed: {engine_name} (transactional rollback is safe).")
+    print(
+        f"Storage engine confirmed: {engine_name} "
+        "(transactional rollback is safe)."
+    )
 
     # Pre-flight FK check: catch bad references in Python with a clear
     # message, rather than letting MySQL reject the whole insert mid-load.
     with engine.connect() as conn:
         dim_county_df = pd.read_sql(
-            text("SELECT area_fips, area_title, state_name FROM dim_county"), conn
+            text(
+                "SELECT area_fips, area_title, state_name "
+                "FROM dim_county"
+            ),
+            conn,
         )
         known_regions = set(
-            pd.read_sql(text("SELECT faf_region_id FROM dim_faf_region"), conn)["faf_region_id"]
+            pd.read_sql(
+                text("SELECT faf_region_id FROM dim_faf_region"),
+                conn)["faf_region_id"]
         )
     # Every dim_county row is a valid FK target, regardless of scope --
     # territories and synthetic rows are still real rows in dim_county.
@@ -243,11 +260,13 @@ def main():
     # exactly (Puerto Rico, U.S. Virgin Islands, and synthetic "Unknown Or
     # Undefined" rows are not part of the crosswalk by design), so the two
     # scripts' definitions of "in scope" can't silently drift apart.
-    territory_mask = dim_county_df["state_name"].isin(["Puerto Rico", "Virgin Islands"])
+    territory_mask = dim_county_df["state_name"].isin(
+        ["Puerto Rico", "Virgin Islands"])
     unknown_mask = dim_county_df["area_title"].str.match(
         r"(?i)^unknown or undefined(?:,|$)", na=False
     ) & ~territory_mask
-    in_scope_counties = set(dim_county_df.loc[~(territory_mask | unknown_mask), "area_fips"])
+    in_scope_counties = set(
+        dim_county_df.loc[~(territory_mask | unknown_mask), "area_fips"])
 
     # Coverage check -- performed BEFORE the destructive DELETE below, not
     # after, and as an exact set comparison rather than a row count. A count
@@ -271,8 +290,10 @@ def main():
             "CSV county coverage doesn't match dim_county's in-scope set "
             "(excluding Puerto Rico, U.S. Virgin Islands, and synthetic "
             "'Unknown Or Undefined' rows).\n"
-            f"Missing from CSV ({len(missing_from_csv)}): {_preview(missing_from_csv)}\n"
-            f"Unexpected in CSV ({len(unexpected_in_csv)}): {_preview(unexpected_in_csv)}"
+            f"Missing from CSV ({len(missing_from_csv)}): "
+            f"{_preview(missing_from_csv)}\n"
+            f"Unexpected in CSV ({len(unexpected_in_csv)}): "
+            f"{_preview(unexpected_in_csv)}"
         )
 
     bad_counties = set(df["area_fips"]) - known_counties
@@ -286,20 +307,25 @@ def main():
     if bad_regions:
         raise ValueError(
             f"{len(bad_regions)} faf_region_id values in the CSV are not in "
-            f"dim_faf_region (would violate the FK): {sorted(bad_regions)[:10]}"
+            f"dim_faf_region (would violate the FK): "
+            f"{sorted(bad_regions)[:10]}"
             + (" ..." if len(bad_regions) > 10 else "")
         )
-    print("Pre-flight check passed: every area_fips and faf_region_id already exists "
-          "in dim_county / dim_faf_region.")
+    print(
+        "Pre-flight check passed: every area_fips and faf_region_id already "
+        "exists in dim_county / dim_faf_region."
+    )
 
     # Single real transaction: DELETE is transactional (unlike TRUNCATE,
     # which auto-commits as DDL), so a failed insert rolls back cleanly and
     # leaves the table exactly as it was before this script ran.
     with engine.begin() as conn:
-        before_count = conn.execute(text(f"SELECT COUNT(*) FROM {TABLE_NAME}")).scalar()
+        before_count = conn.execute(
+            text(f"SELECT COUNT(*) FROM {TABLE_NAME}")).scalar()
         conn.execute(text(f"DELETE FROM {TABLE_NAME}"))
         df.to_sql(TABLE_NAME, con=conn, if_exists="append", index=False)
-        after_count = conn.execute(text(f"SELECT COUNT(*) FROM {TABLE_NAME}")).scalar()
+        after_count = conn.execute(
+            text(f"SELECT COUNT(*) FROM {TABLE_NAME}")).scalar()
         dup_check = conn.execute(
             text(
                 f"SELECT COUNT(*) FROM ("
@@ -315,14 +341,18 @@ def main():
                 f"({len(df)}) -- rolling back."
             )
         if dup_check:
-            raise RuntimeError(f"{dup_check} duplicate area_fips after load -- rolling back.")
+            raise RuntimeError(
+                f"{dup_check} duplicate area_fips after load -- rolling back.")
         # No explicit commit needed -- engine.begin() commits on clean exit
         # and rolls back automatically if any exception was raised above.
 
     print()
     print("=== LOAD COMPLETE ===")
     print(f"Rows before: {before_count}  |  Rows after: {after_count}")
-    print("Verified: row count matches CSV, no duplicate area_fips, FK references all valid.")
+    print(
+        "Verified: row count matches CSV, no duplicate area_fips, "
+        "FK references all valid."
+    )
 
 
 if __name__ == "__main__":

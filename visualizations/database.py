@@ -34,6 +34,7 @@ engine = create_engine(url, pool_pre_ping=True)
 #         result = connection.execute(text("SELECT VERSION()"))
 #         print("MySQL version", result.scalar())
 
+
 def get_data_as_df(tablename, whereclause=""):
     """
     Is passed a table name, which is fed to a basic

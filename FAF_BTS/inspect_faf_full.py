@@ -19,7 +19,8 @@ import os
 from contextlib import redirect_stdout
 import pandas as pd
 
-FILENAME = "FAF5.7.1_2018-2024.csv"   # <-- edit this if your unzipped file has a different name
+# <-- edit this if your unzipped file has a different name
+FILENAME = "FAF5.7.1_2018-2024.csv"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_FILE = os.path.join(HERE, "inspect_faf_full_output.txt")
@@ -41,7 +42,10 @@ def main():
             # Read only five rows to inspect the file without loading it all.
             df = pd.read_csv(path, nrows=5)
 
-            print(f"File size on disk: {os.path.getsize(path) / (1024**2):.1f} MB")
+            print(
+                f"File size on disk: "
+                f"{os.path.getsize(path) / (1024**2):.1f} MB"
+            )
             print(f"\nColumn count: {len(df.columns)}")
             print("\nColumn names:")
             for column in df.columns:
@@ -50,7 +54,10 @@ def main():
             print("\nFirst 5 rows:")
             print(df.to_string())
 
-            print("\nColumn dtypes (from these first 5 rows -- full file may differ):")
+            print(
+                "\nColumn dtypes (from these first 5 rows -- "
+                "full file may differ):"
+            )
             print(df.dtypes)
 
     print(f"Inspection output saved to: {OUTPUT_FILE}")

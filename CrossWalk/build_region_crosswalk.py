@@ -3,8 +3,10 @@ Build the QCEW county-to-FAF5 crosswalk:
     county FIPS -> CBSA/CSA -> CFS area -> FAF5 region
 
 Inputs beside this script:
-  - list1_2023.xlsx   (Census CBSA/CSA delineation, Jul 2023 -- all states except CT)
-  - list1_2020.xls    (Census CBSA/CSA delineation, Mar 2020 -- Connecticut only)
+  - list1_2023.xlsx   (Census CBSA/CSA delineation, Jul 2023 -- all
+                       states except CT)
+  - list1_2020.xls    (Census CBSA/CSA delineation, Mar 2020 --
+                       Connecticut only)
   - CFS-area-code-FAF5-zone-id.xlsx
 
 Input from the project root:
@@ -71,11 +73,12 @@ MANUAL_OVERRIDES = {
 
 
 def load_cbsa_assignments(path):
-    """Parse a Census list1 delineation file into county_fips/cbsa_code/csa_code_str."""
+    """Parse Census list1 into county FIPS, CBSA, and CSA codes."""
     # The 2020 Connecticut workbook is an older .xls file; the 2023 workbook
     # uses .xlsx. Pick the matching Excel reader based on the file extension.
     engine = "calamine" if path.suffix.lower() == ".xls" else "openpyxl"
-    # Census list1 workbooks have two informational rows before the column names.
+    # Census list1 workbooks have two informational rows before the column
+    # names.
     cbsa = pd.read_excel(path, header=2, engine=engine)
     # Keep county records only; the workbook may also contain non-county rows.
     cbsa = cbsa[cbsa["FIPS State Code"].notna()].copy()
@@ -99,39 +102,50 @@ def load_cbsa_assignments(path):
     # Keep the Census area codes as strings so they can be joined to the
     # similarly normalized codes in the CFS lookup.
     cbsa["cbsa_code"] = (
-        pd.to_numeric(cbsa["CBSA Code"], errors="raise").astype(int).astype(str)
+        pd.to_numeric(
+            cbsa["CBSA Code"],
+            errors="raise").astype(int).astype(str)
     )
-    # A county may have no CSA; preserve that as None rather than the text "nan".
+    # A county may have no CSA; preserve that as None rather than the text
+    # "nan".
     csa_codes = pd.to_numeric(cbsa["CSA Code"], errors="coerce")
     cbsa["csa_code_str"] = csa_codes.map(
         lambda code: str(int(code)) if pd.notna(code) else None
     )
-    return cbsa[["county_fips", "state_fips", "cbsa_code", "csa_code_str"]].copy()
+    return cbsa[["county_fips", "state_fips",
+                 "cbsa_code", "csa_code_str"]].copy()
 
 
 def main():
     # Load Census county-to-CBSA/CSA assignments: 2023 vintage for every state
     # except Connecticut, 2020 vintage (legacy 8 counties) for Connecticut.
     assignments_2023 = load_cbsa_assignments(CBSA_INPUT)
-    assignments_2023 = assignments_2023[assignments_2023["state_fips"] != CT_STATE_FIPS]
+    assignments_2023 = assignments_2023[assignments_2023["state_fips"]
+                                        != CT_STATE_FIPS]
 
     assignments_2020 = load_cbsa_assignments(CT_CBSA_INPUT)
-    assignments_ct = assignments_2020[assignments_2020["state_fips"] == CT_STATE_FIPS]
+    assignments_ct = assignments_2020[assignments_2020["state_fips"]
+                                      == CT_STATE_FIPS]
 
-    # Combine the state-specific vintages and keep only fields needed for matching.
+    # Combine the state-specific vintages and keep only fields needed for
+    # matching.
     census_counties = pd.concat(
         [assignments_2023, assignments_ct], ignore_index=True
     )[["county_fips", "cbsa_code", "csa_code_str"]]
 
-    # No county should appear more than once in the combined Census assignments.
+    # No county should appear more than once in the combined Census
+    # assignments.
     if census_counties["county_fips"].duplicated().any():
         duplicates = census_counties.loc[
-            census_counties["county_fips"].duplicated(keep=False), "county_fips"
+            census_counties["county_fips"].duplicated(
+                keep=False), "county_fips"
         ].unique()
-        raise ValueError(f"Duplicate county FIPS codes in Census input: {duplicates}")
+        raise ValueError(
+            f"Duplicate county FIPS codes in Census input: {duplicates}")
     print(
-        f"Census CBSA file: {len(census_counties)} counties with CBSA assignments "
-        f"({len(assignments_ct)} from the 2020 vintage, Connecticut only)"
+        f"Census CBSA file: {len(census_counties)} counties with CBSA "
+        f"assignments ({len(assignments_ct)} from the 2020 vintage, "
+        "Connecticut only)"
     )
 
     # Use the project county dimension as the full county list, including rural
@@ -140,18 +154,24 @@ def main():
     required_county_columns = {"area_fips", "area_title", "state_name"}
     missing_columns = required_county_columns.difference(county_dim.columns)
     if missing_columns:
-        raise ValueError(f"Missing columns in {COUNTY_INPUT.name}: {sorted(missing_columns)}")
+        raise ValueError(
+            f"Missing columns in {COUNTY_INPUT.name}: "
+            f"{sorted(missing_columns)}"
+        )
     county_dim["area_fips"] = county_dim["area_fips"].str.strip()
     valid_fips = county_dim["area_fips"].str.fullmatch(r"\d{5}", na=False)
     if not valid_fips.all():
         invalid = county_dim.loc[~valid_fips, "area_fips"].tolist()
-        raise ValueError(f"Invalid county FIPS codes in {COUNTY_INPUT.name}: {invalid}")
+        raise ValueError(
+            f"Invalid county FIPS codes in {COUNTY_INPUT.name}: {invalid}"
+        )
     if county_dim["area_fips"].duplicated().any():
         raise ValueError(f"Duplicate county FIPS codes in {COUNTY_INPUT.name}")
 
     # These territories and synthetic unknown-area rows are outside this
     # county-level study's scope.
-    territory_mask = county_dim["state_name"].isin(["Puerto Rico", "Virgin Islands"])
+    territory_mask = county_dim["state_name"].isin(
+        ["Puerto Rico", "Virgin Islands"])
     unknown_mask = county_dim["area_title"].str.match(
         r"(?i)^unknown or undefined(?:,|$)", na=False
     ) & ~territory_mask
@@ -182,8 +202,8 @@ def main():
 
     # Load the BTS lookup that connects each state/CFS area to a FAF region.
     cfs = pd.read_excel(CFS_INPUT, engine="openpyxl")
-    # Normalize codes to strings for reliable matching and preserve leading zeros
-    # in state and FAF identifiers.
+    # Normalize codes to strings for reliable matching and preserve leading
+    # zeros in state and FAF identifiers.
     cfs["state_fips"] = (
         pd.to_numeric(cfs["STFIPS"], errors="raise")
         .astype(int)
@@ -210,10 +230,11 @@ def main():
         duplicates = cfs_clean.loc[
             cfs_clean.duplicated(cfs_keys, keep=False), cfs_keys
         ].drop_duplicates()
-        raise ValueError(f"Duplicate state/CFSMA keys in BTS input:\n{duplicates}")
+        raise ValueError(
+            f"Duplicate state/CFSMA keys in BTS input:\n{duplicates}")
     print(f"BTS CFS lookup: {len(cfs_clean)} CFS-area rows loaded")
 
-    # Match in priority order: CBSA first, then CSA, then the state's remainder.
+    # Match in priority order: CBSA first, then CSA, then state remainder.
     # Remove matches after each tier so no county can be assigned twice.
     remaining = county_base.copy()
     matched_frames = []
@@ -281,17 +302,25 @@ def main():
     print()
     print("=== VALIDATION ===")
     print(f"QCEW counties in scope:              {len(county_base)}")
-    print(f"Counties matched to a FAF region:    {xwalk['county_fips'].nunique()}")
+    print(
+        f"Counties matched to a FAF region:    "
+        f"{xwalk['county_fips'].nunique()}"
+    )
     print(f"Counties with no match:              {len(remaining)}")
     if not remaining.empty:
-        print(remaining[["county_fips", "county_name", "state_name"]].to_string(index=False))
+        print(remaining[["county_fips", "county_name",
+              "state_name"]].to_string(index=False))
 
     duplicates = xwalk[xwalk.duplicated(subset=["county_fips"], keep=False)]
-    print(f"Counties matched more than once:     {duplicates['county_fips'].nunique()}")
+    print(
+        f"Counties matched more than once:     "
+        f"{duplicates['county_fips'].nunique()}"
+    )
     if not duplicates.empty:
         print(
             duplicates[
-                ["county_fips", "county_name", "state_name", "faf_region_id", "match_type"]
+                ["county_fips", "county_name", "state_name",
+                    "faf_region_id", "match_type"]
             ].to_string(index=False)
         )
 
@@ -302,16 +331,23 @@ def main():
     print("Connecticut rows (sanity check):")
     print(
         xwalk[xwalk["county_fips"].str.startswith(CT_STATE_FIPS)][
-            ["county_fips", "county_name", "faf_region_id", "cfs_area_name", "match_type"]
+            ["county_fips",
+             "county_name",
+             "faf_region_id",
+             "cfs_area_name",
+             "match_type"]
         ].sort_values("county_fips").to_string(index=False)
     )
 
     if not remaining.empty:
-        raise ValueError("Unmatched in-scope counties remain; crosswalk was not written.")
+        raise ValueError(
+            "Unmatched in-scope counties remain; crosswalk was not written.")
     if not duplicates.empty:
-        raise ValueError("Duplicate county mappings found; crosswalk was not written.")
+        raise ValueError(
+            "Duplicate county mappings found; crosswalk was not written.")
     if xwalk["county_fips"].nunique() != len(county_base):
-        raise ValueError("Crosswalk coverage does not match the in-scope county count.")
+        raise ValueError(
+            "Crosswalk coverage does not match the in-scope county count.")
 
     final = (
         xwalk[
@@ -328,7 +364,8 @@ def main():
         .sort_values("area_fips")
         .reset_index(drop=True)
     )
-    # Write only after all checks pass, so an incomplete crosswalk is not saved.
+    # Write only after all checks pass, so an incomplete crosswalk is not
+    # saved.
     final.to_csv(OUTPUT_FILE, index=False)
     print()
     print(f"Saved: {OUTPUT_FILE} ({len(final)} rows)")

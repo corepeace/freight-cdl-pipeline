@@ -35,17 +35,27 @@ def fail(message):
 
 def main():
     if not os.path.exists(INPUT_XLSX):
-        fail(f"Could not find {INPUT_XLSX}. Make sure FAF5_metadata.xlsx is in this folder.")
+        fail(
+            f"Could not find {INPUT_XLSX}. "
+            "Make sure FAF5_metadata.xlsx is in this folder."
+        )
 
     wb = openpyxl.load_workbook(INPUT_XLSX, read_only=True)
     missing = [s for s in REQUIRED_SHEETS if s not in wb.sheetnames]
     if missing:
-        fail(f"Missing expected sheet(s): {missing}. Sheets found: {wb.sheetnames}")
+        fail(
+            f"Missing expected sheet(s): {missing}. "
+            f"Sheets found: {wb.sheetnames}"
+        )
 
     ws = wb["FAF Zone (Domestic)"]
     rows = list(ws.iter_rows(values_only=True))
-    dim_region = pd.DataFrame(rows[1:], columns=["faf_region_id", "faf_region_name_short", "faf_region_name"])
-    dim_region["faf_region_id"] = dim_region["faf_region_id"].astype(str).str.zfill(3)
+    dim_region = pd.DataFrame(rows[1:],
+                              columns=["faf_region_id",
+                                       "faf_region_name_short",
+                                       "faf_region_name"])
+    dim_region["faf_region_id"] = dim_region["faf_region_id"].astype(
+        str).str.zfill(3)
     dim_region.to_csv(os.path.join(HERE, "dim_faf_region.csv"), index=False)
     print(f"Wrote dim_faf_region.csv ({len(dim_region)} rows)")
 
