@@ -37,14 +37,20 @@ and are not copied into this repository.
 
 ```text
 freight-cdl-pipeline/
-├── CrossWalk/  # county-to-FAF region crosswalk builder and source workbooks
-├── FAF_BTS/    # FAF freight data preparation and loading
-├── QCEW/       # QCEW labor data preparation and loading
-├── cdl_school_opportunity_query.sql  # CDL training-market demand screen
-├── gap_index_query.sql  # Builds regional views and ranks freight-labor gaps
-├── remainder_sensitivity_check.sql  # Gap Index sensitivity check
-├── suppressed_coverage_check.sql    # QCEW suppression coverage by FAF region
-└── README.md   # Project overview and repository guide
+├── CrossWalk/                         # County-to-FAF region crosswalk builder and source workbooks
+├── FAF_BTS/                           # FAF freight data preparation and loading
+├── QCEW/                              # QCEW labor data preparation, schema, and loading
+├── Question/                          # Analytical question scripts and generated executive charts
+├── carrier_size_query.sql             # Trucking & warehousing establishment vs. job counts
+├── cdl_commodity_mix.sql              # Inbound truck tons by region, commodity, and year
+├── cdl_region_year_panel.sql          # Annual panel for CDL opportunity evaluation
+├── cdl_school_opportunity_query.sql   # CDL training-market demand screen
+├── gap_index_query.sql                 # Regional views and Freight–Labor Gap Index ranking
+├── remainder_sensitivity_check.sql     # Sensitivity check excluding state remainder areas
+├── suppressed_coverage_check.sql       # QCEW data suppression coverage by region
+├── trucking_vs_warehousing_query.sql   # Trucking vs. warehousing employment growth comparison
+├── trucking_vs_warehousing_trend.sql   # Annual trends in trucking vs. warehousing employment
+└── README.md                          # Project overview and repository guide
 ```
 
 ## County-to-FAF crosswalk
@@ -65,12 +71,13 @@ QCEW's synthetic unknown-area rows are excluded. The output's `area_fips` and
 Connecticut delineation uses pandas' `calamine` engine; `.xlsx` files use
 `openpyxl`.
 
-Each data folder has its own README with its workflow, file descriptions,
+Each data and analysis folder has its own README with its workflow, file descriptions,
 source details, and run instructions:
 
 - [CrossWalk/README.md](./CrossWalk/README.md)
 - [FAF_BTS/README.md](./FAF_BTS/README.md)
 - [QCEW/README.md](./QCEW/README.md)
+- [Question/README.md](./Question/README.md)
 
 ## Analysis SQL
 
@@ -113,31 +120,53 @@ tables; they do not build or load the prepared datasets:
   `dim_faf_region` tables. Despite the SQL comment's mention of missing
   coverage, this query measures suppression among present rows; it does not
   count missing rows or estimate coverage against an expected total.
+- `carrier_size_query.sql` queries establishments and employment by FAF region,
+  industry (NAICS 484 and 493), and year (2018–2023) to assess average worksite
+  size and carrier fragmentation over time.
+- `trucking_vs_warehousing_query.sql` compares 2018–2023 employment growth in
+  trucking (drivers) versus warehousing to examine hiring shifts within
+  regional logistics sectors.
+- `trucking_vs_warehousing_trend.sql` provides annual employment time series for
+  trucking versus warehousing to evaluate long-term compositional shifts.
 
-## CDL school opportunity charts (live database only)
+## Core Questions and Visualizations (`Question/`)
 
-Course rule: every chart script connects to MySQL with SQLAlchemy and
-loads data with `pd.read_sql()`. No CSV exports are used as inputs.
-Credentials come from `DATABASE_URL` or the git-ignored
-`CrossWalk/aiven_config.env`.
+The `Question/` directory contains the production Python scripts that answer
+the project's core analytical questions, create executive visualizations, and
+evaluate market dynamics:
 
-| Script (in `Question/`) | Business question | Output |
+| Script | Business Question & Analytical Focus | Method & Output |
 |---|---|---|
-| `best_6_cdl_market_quadrant.py` | Which city markets are adding trucking jobs **and** raising pay faster than the U.S.? | `best_6_cdl_market_quadrant.png` (slide chart, top 10 labelled) |
-| `cdl_dashboard.py` | Same, interactive: tunable score weights, animated 2018→2023 bubble chart, score breakdown, per-market trends and commodity mix | Streamlit app |
-| `best_5_cdl_school_opportunity.py` | Freight growth vs job growth for all regions (gap view) | `cdl_growth_gap_story.png` |
-| `cdl_db.py` | Shared connection, region labels, metrics, and score | — |
+| `00_clean_data.py` | Diagnostic audits, suppression handling, and data pipeline verification for Question scripts. | Audits data quality, linear gap interpolation, and saves cleaned inputs. |
+| `best_0_main_top5_shortlist.py` | **Main Question:** Which 5 of the top 15 FAF metros (by 2023 inbound tons) have the largest Freight–Labor Gap Index? | Ranked horizontal bar chart comparing the top 15 metros to national benchmark. Output: `best_0_main_top5_shortlist.png`. |
+| `best_1_where_freight_outruns_labor.py` | **Q1:** In which metropolitan freight regions is inbound tonnage demand growing faster than local logistics labor? | Scatter plot of job growth vs. freight tonnage growth against a 45° parity line. Output: `best_1_where_freight_outruns_labor.png`. |
+| `best_2_commodity_facility_type.py` | **Q2:** What warehouse and facility types (Cold-Chain, High-Value Secure, General Dry Storage) do top regions require? | 100% stacked bar chart of inbound warehousable tons by SCTG commodity category. Output: `best_2_commodity_facility_type.png`. |
+| `best_3_labor_tightness.py` | **Q3:** Where is logistics labor market pressure tightest across the United States? | Quadrant scatter of workload increase (tons per job) vs. real CPI-adjusted wage growth. Output: `best_3_labor_tightness.png`. |
+| `best_4_regions_to_avoid.py` | **Q4:** Which freight regions show negative gaps (potential labor oversupply / freight decline) to avoid or treat cautiously? | Dumbbell chart comparing freight growth against employment growth across major markets. Output: `best_4_regions_to_avoid.png`. |
+| `question_5_trucking_sites_VS_jobs.py` | **Q5:** Is trucking splitting into many small carriers while average worksite size contracts? | Indexed time series ($2018=100$) of employer establishments (+36%) vs. jobs (+4%). Output: `question_5_trucking_sites_VS_jobs.png`. |
 
-Run from the repository root:
+See the [Question/README.md](./Question/README.md) for full script documentation, run commands, and interpretation guides.
+
+## CDL School Opportunity Screening & Interactive Dashboard
+
+The repository also provides a live-database workflow evaluating Commercial Driver's
+License (CDL) training school expansion opportunities. Because national freight
+tonnage was flat from 2018 to 2023 while driver pay surged +23%, this model
+identifies markets that are **"Growing and Paying Up"**:
+
+- **Opportunity Quadrant** (`best_6_cdl_market_quadrant.py`): Plots 81 city markets
+  with $\ge 500$ trucking jobs by jobs added vs. wage growth above national average.
+- **Interactive Dashboard** (`cdl_dashboard.py`): Streamlit web application with
+  tunable scoring weights, animated bubble charts, and commodity mix drill-downs.
+- **Live Database Connection** (`cdl_db.py`): Shared helper querying Aiven MySQL
+  live via SQLAlchemy with `pd.read_sql()`.
+
+Run CDL tools from the repository root:
 
 ```powershell
-py -m pip install pandas matplotlib sqlalchemy pymysql streamlit plotly
-py Question\best_6_cdl_market_quadrant.py
-py -m streamlit run Question\cdl_dashboard.py
+python -m pip install pandas matplotlib seaborn sqlalchemy pymysql streamlit plotly
+python Question\question_5_trucking_sites_VS_jobs.py
 ```
-
-All of these are screens. They do not measure existing CDL schools,
-capacity, enrolment, or tuition.
 
 ## Safe handling and data availability
 

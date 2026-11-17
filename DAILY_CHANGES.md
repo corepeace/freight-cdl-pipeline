@@ -3,6 +3,17 @@
 This file records notable changes to the project by date. Dates use the
 project's local time (Central Time).
 
+## November 17, 2026
+
+- Updated root `README.md` repository layout, SQL analysis catalog, and core
+  questions table to align with the active production scripts.
+- Added dedicated `Question/README.md` documenting the analytical narrative,
+  methodologies, metrics, run instructions, and interpretation limits for
+  Questions 0 through 5 (`best_0` through `question_5`).
+- Documented live MySQL/SQLAlchemy data flow for `question_5_trucking_sites_VS_jobs.py`
+  evaluating carrier fragmentation (+36% sites vs. +4% jobs) and its connection
+  to CDL training school demand.
+
 ## November 16, 2026
 
 - Live data showed the freight-minus-jobs gap is mostly driven by job changes:

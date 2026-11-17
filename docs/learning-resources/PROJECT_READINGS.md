@@ -51,35 +51,23 @@ The workflow is:
 | 6. Read from the database | [database.py](<../../visualizations/database.py>), [datawrangling.py](<../../visualizations/datawrangling.py>) | How the visualization code asks the shared helper for a table as a Pandas DataFrame. The current chart scripts request `fact_faf`. |
 | 7. Make and inspect charts | [histogram.py](<../../visualizations/histogram.py>), [boxplot.py](<../../visualizations/boxplot.py>), [region_trends.py](<../../visualizations/region_trends.py>), [dashboard scaffold](<../../visualizations/visualizations.py>) | How the standalone charts summarize FAF data, how `region_trends.py` rebuilds the Power BI wages/tons/ratio page from FAF + QCEW through the crosswalk, and how the current Streamlit/Plotly scaffold differs from those scripts. |
 
-## Course PDFs connected to the project
+## Course PDFs & Professor Scripts Connected to the Project
 
-| PDF reading | Main lesson | Where it connects in this project |
-|---|---|---|
-| Week 1 PDF: Your Data Toolkit and First Steps in Python | Python basics, course tools, and working with an AI co-pilot. | A starting point for reading every Python script. Use the co-pilot to explain code, then check that you understand and test it. |
-| Week 2 PDF: Teaching Your Code to Make Decisions | Booleans, comparisons, and `if`/`elif`/`else`. | Understand filters such as keeping selected years, industries, and non-preliminary FAF rows. |
-| Week 3 PDF: Loops and Functions | Reusable functions and avoiding repeated code. | Follow `main()` and helper functions in the cleaners, loaders, and chart scripts. The boxplot's plotting function keeps chart code separate from data preparation. |
-| Week 4 PDF: Lists, Dictionaries, and JSON | Organizing collections and nested data. | Helps with metadata and configuration structures; for example, the visualization database helper reads its connection settings from JSON. |
-| Week 5 PDF: Introduction to SQL | Relational databases and basic `SELECT`, `FROM`, and `WHERE` queries. | Understand how project code selects data and filters database rows. |
-| Week 6 PDF: SQL Joins and Aggregations | `JOIN`, `GROUP BY`, aggregate functions, and `HAVING`. | Apply these ideas to the county-to-region relationship and the SQL analysis views and queries. |
-| Week 9 PDF: Pandas Series, DataFrames, and Filtering | Loading tabular data and filtering it with Pandas. | Follow the source cleaners and chart scripts as they select rows and work with DataFrames. |
-| Week 10 PDF: The Art of Cleaning Data | Missing values, duplicates, and data types. | Connect to QCEW suppression handling, source-data validation, and the cleaning steps in both data pipelines. |
-| Week 11 PDF: Transforming and Merging Data in Pandas | Transformations, `apply`, and DataFrame joins. | Understand the Pandas merges used to build the crosswalk and enrich data. Check keys and row counts after a merge. |
-| Week 12 PDF: Visualizing Quality and Messy Realities | Database/API integration, diagnostic tables, histograms, boxplots, and refactoring. | This is the closest PDF match for the chart scripts and for tracing data from a database into a DataFrame and visualization. |
+The table below maps every Perusall reading module and professor script (from `Class_HW_Scripts`) directly to where and how those exact concepts are applied in the `freight-cdl-pipeline` project.
 
-## Professor scripts to compare with
-
-These are practice examples. They use different datasets and, in some cases,
-a different database system; learn the technique rather than copying their
-data columns or credentials.
-
-| Professor example | What to notice | Project connection |
-|---|---|---|
-| [Homework 5 SQL](https://github.com/corepeace/Anly615-class-homework-scripts/blob/main/Session%205/homework_5.sql) | Selecting columns, filtering with `WHERE`, sorting, and limiting results. | A starting example for reading and filtering relational data. |
-| [Homework 6 SQL](https://github.com/corepeace/Anly615-class-homework-scripts/blob/main/Session%206/homework_6.sql) | Aggregations, `GROUP BY`, joins, and summaries. | Similar query building blocks appear in the project's region/year analyses. |
-| [Homework 9: E-Commerce Transaction Sanitization](https://github.com/corepeace/Anly615-class-homework-scripts/blob/main/Session%2010/hw_09_clean_ecommerce.py) | Small functions that audit missing/duplicate rows, coerce types, clean values, and return results. | Compare its cleaning structure with the FAF and QCEW preparation scripts. Its e-commerce rules are not rules for FAF or QCEW. |
-| [Homework 10: Logistics Network Route Profiling](https://github.com/corepeace/Anly615-class-homework-scripts/blob/main/Session%2011/hw_10_logistics_enrichment.py) | Reads SQL results into Pandas, merges metadata, and transforms rows. | Compare the database-to-DataFrame and merge steps with the project. This homework uses local SQLite; the project uses MySQL/Aiven. |
-| [Homework 11: UFO Forensics](https://github.com/corepeace/Anly615-class-homework-scripts/blob/main/Session%2012/HW/hw_11_ufo_forensics.py) | The histogram uses Pandas/Matplotlib; the boxplot uses Seaborn with a white-grid theme, `Set2`, labels, and saved output. | This is the direct plotting-style reference for the two standalone freight charts. The UFO data and business question are not used in the project. |
-| [Week 12 table and charts demo](https://github.com/corepeace/Anly615-class-homework-scripts/blob/main/Session%2012/Table%20and%20Charts%20Demo/demo.py) | Builds Pandas audit/summarization tables and uses histograms and boxplots to investigate data quality. | Compare the diagnostic purpose of the project histogram and boxplot. |
+| Course Week & Reading | Professor Scripts (In-Class & HW) | Core Technical Concept | Exact Implementation in `freight-cdl-pipeline` |
+|---|---|---|---|
+| **Week 1:** Data Toolkit & AI Co-Pilot | Environment setup | Reproducible scripts, PEP 8 standards, script-relative path resolution (`Path(__file__).resolve()`). | Found across all scripts (e.g. `build_region_crosswalk.py`, `question_5_trucking_sites_VS_jobs.py`). |
+| **Week 2:** Teaching Code to Make Decisions | `credit_determination.py`, `dining_pass.py`, `ticket_kiosk.py` | Boolean masking, conditional filtering, multi-tier if/elif logic. | Filtering `agglvl_code == '75'` & `own_code == 5` in `clean_qcew.py`; screening `is_preliminary == FALSE` in `clean_faf_full.py`. |
+| **Week 3:** Loops, Functions & Automation | `wages.py`, `loop_fun.py`, `hailstone_puzzle.py` | Reusable functions, parameterization, automated batch downloads. | Automated multi-year file extraction in `clean_qcew.py`; modular plotting functions in `best_0` through `question_5`. |
+| **Week 4:** Collections, JSON & APIs | `pokedex.py`, `aggie_roster.py`, `iss_tracker_demo.py` | Dictionary configuration parsing, credential handling, JSON serialization. | Environment credential loading from `aiven_config.env` / `database_url_from_env()` in `cdl_db.py` and `question_5_trucking_sites_VS_jobs.py`. |
+| **Week 5:** Introduction to SQL Basics | `homework_5.sql`, `in_class_5.sql` | Relational tables, `SELECT`, `WHERE`, `ORDER BY`, type constraints. | Dimension queries, table schema definitions in `QCEW/schema_mysql.sql`. |
+| **Week 6:** SQL Joins & Aggregations | `homework_6.sql`, `in_class_6.sql` | `INNER JOIN`, `LEFT JOIN`, `GROUP BY`, aggregate functions (`SUM`, `COUNT`), `HAVING`. | Joining `fact_qcew` to `xwalk_region_county` and `dim_faf_region` in `carrier_size_query.sql`, `trucking_vs_warehousing_query.sql`. |
+| **Week 7:** Advanced SQL (Subqueries, Views, CTEs) | `homework_7.sql`, `in_class_7.sql` | Common Table Expressions (`WITH`), Window Functions (`PERCENT_RANK`), `CREATE OR REPLACE VIEW`. | CTEs and window percentiles in `cdl_school_opportunity_query.sql`; relational views in `gap_index_query.sql`; annual panel aggregation in `cdl_region_year_panel.sql`. |
+| **Week 9:** Pandas Series & DataFrames | `hw_08_video_game_sales.py`, `in_class_08_board_game_analytics.py` | Series manipulation, DataFrame indexing, column calculations, boolean filtering. | Slicing baseline years, calculating growth percentages, and reshaping data in `best_0_main_top5_shortlist.py`. |
+| **Week 10:** The Art of Cleaning Data | `hw_09_clean_ecommerce.py`, `in_class_09_patient_intake.py` | Data audits (`audit_ecommerce_data`), string coercion (`pd.to_numeric(..., errors='coerce')`), handling corrupted/sentinel values. | QCEW suppression treatment (`is_suppressed` / `disclosure_code == 'N'` converted to `NULL`); string formatting with `.str.zfill()` in `build_region_crosswalk.py`. |
+| **Week 11:** Merging & Relational Transformations | `hw_10_logistics_enrichment.py`, `in_class_10_retail_enrichment.py` | `pd.read_sql()` database ingestion, relational merging with `pd.merge(how='left')`, multi-source data harmonization. | Ingesting SQL live into pandas; 3-tier hierarchical merge (CBSA $\rightarrow$ CSA $\rightarrow$ Remainder) in `build_region_crosswalk.py`. |
+| **Week 12:** Visualizing Messy Realities & Quality Diagnostics | `hw_11_ufo_forensics.py`, `demo.py` (Table & Charts Demo) | Compact audit tables (`build_audit_table`), `sns.set_theme(style='whitegrid')`, indexed line plots, categorical boxplots (`Set2`), distribution histograms. | Exact adoption of `build_audit_table` in `Question/00_clean_data.py`; executive indexed styling ($2018=100$) in `question_5_trucking_sites_VS_jobs.py`. |
 
 ## How to explain the two standalone charts
 
