@@ -21,57 +21,29 @@ Run from the freight-cdl-pipeline folder:
   py Question\\question_5_trucking_sites_VS_jobs.py
 """
 
-import os
-import ssl
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import URL, make_url
+from sqlalchemy import text
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+from db_conn import get_engine
+
 SQL_FILE = PROJECT_DIR / "carrier_size_query.sql"
-CONFIG_FILE = PROJECT_DIR / "CrossWalk" / "aiven_config.env"
 CHART_PATH = BASE_DIR / "question_5_trucking_sites_VS_jobs.png"
 
 COLORS = {"Establishments": "#7A3E9D", "Jobs": "#E07A35"}
 
 
 # ---------------------------------------------------------------------------
-# 1. CONNECT TO MYSQL AND QUERY LIVE (SQLAlchemy + pd.read_sql)
+# 1. CONNECT TO MYSQL AND QUERY LIVE (SQLAlchemy + pd.read_sql via db_conn)
 # ---------------------------------------------------------------------------
-def get_engine():
-    """Build the Aiven MySQL engine from DATABASE_URL or aiven_config.env."""
-    if os.getenv("DATABASE_URL"):
-        url = make_url(os.environ["DATABASE_URL"])
-    else:
-        settings = {}
-        for line in CONFIG_FILE.read_text(encoding="utf-8").splitlines():
-            if "=" in line and not line.strip().startswith("#"):
-                key, value = line.split("=", 1)
-                settings[key.strip()] = value.strip().strip('"').strip("'")
-        url = URL.create(
-            "mysql+pymysql",
-            username=settings["DB_USER"],
-            password=settings["DB_PASSWORD"],
-            host=settings["DB_HOST"],
-            port=int(settings["DB_PORT"]),
-            database=settings["DB_NAME"],
-        )
-    # Aiven requires TLS. Set MYSQL_SSL_CA to Aiven's ca.pem to also verify
-    # the server certificate.
-    if os.getenv("MYSQL_SSL_CA"):
-        ssl_context = ssl.create_default_context(cafile=os.environ["MYSQL_SSL_CA"])
-    else:
-        ssl_context = ssl.create_default_context()
-        ssl_context.check_hostname = False
-        ssl_context.verify_mode = ssl.CERT_NONE
-    return create_engine(url, connect_args={"ssl": ssl_context})
-
-
 engine = get_engine()
 with engine.connect() as connection:
     data = pd.read_sql(text(SQL_FILE.read_text(encoding="utf-8")), connection)

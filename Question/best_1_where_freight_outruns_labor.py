@@ -4,30 +4,51 @@ ANLY 615 — BEST CHART, Q1: Where is freight outrunning labor?
 Answer chart: one scatter of every FAF metro, job growth (x) vs.
 truck-ton growth (y).
 Points above the dashed 45° line are where freight grew faster than labor.
-Uses the prepared CSVs in FAF_BTS, QCEW, and CrossWalk
-(same build as best_0 / best_4).
+
+Data flow (course rule: live database only, no CSV exports):
+  1. Connect to Aiven MySQL with SQLAlchemy engine (TLS encrypted).
+  2. Query fact_faf, fact_qcew, xwalk_region_county, and dim_faf_region
+     directly into Pandas via pd.read_sql().
+  3. Calculate growth rates in pandas and plot with matplotlib.
 """
 
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
+from sqlalchemy import text
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+from db_conn import get_engine
+
 YEARS = list(range(2018, 2024))
 
 # ---------------------------------------------------------------------------
-# 1. LOAD & BUILD THE ANSWER TABLE
+# 1. LOAD FROM MYSQL (SQLAlchemy + pd.read_sql) & BUILD ANSWER TABLE
 # ---------------------------------------------------------------------------
-faf = pd.read_csv(PROJECT_DIR / "FAF_BTS" / "fact_faf_truck_2018_2023.csv",
-                  dtype={"dms_dest": str})
-qcew = pd.read_csv(PROJECT_DIR / "QCEW" / "fact_qcew_2018_2023.csv",
-                   dtype={"area_fips": str})
-crosswalk = pd.read_csv(PROJECT_DIR / "CrossWalk" / "xwalk_region_county.csv",
-                        dtype={"area_fips": str, "faf_region_id": str})
-regions = pd.read_csv(PROJECT_DIR / "FAF_BTS" / "dim_faf_region.csv",
-                      dtype={"faf_region_id": str})
+engine = get_engine()
+with engine.connect() as conn:
+    faf = pd.read_sql(
+        text("SELECT dms_dest, year, tons_thousand, is_preliminary FROM fact_faf WHERE is_preliminary = 0"),
+        conn,
+    )
+    qcew = pd.read_sql(
+        text("SELECT area_fips, own_code, industry_code, year, annual_avg_emplvl, annual_avg_estabs FROM fact_qcew WHERE own_code = 5 AND industry_code IN ('484', '493')"),
+        conn,
+    )
+    crosswalk = pd.read_sql(
+        text("SELECT area_fips, faf_region_id FROM xwalk_region_county"),
+        conn,
+    )
+    regions = pd.read_sql(
+        text("SELECT faf_region_id, faf_region_name_short, faf_region_name FROM dim_faf_region"),
+        conn,
+    )
+engine.dispose()
 
 # Freight: inbound truck tons by FAF zone x year
 faf["faf_zone"] = faf["dms_dest"].str.zfill(3)
@@ -83,7 +104,7 @@ panel = freight.merge(labor, on=["faf_zone", "year"], how="left")
 
 # Gap index per zone
 regions["faf_zone"] = regions["faf_region_id"].str.zfill(3)
-crosswalk["is_metro"] = crosswalk["cfs_area_name"].str.contains(
+regions["is_metro"] = regions["faf_region_name"].str.contains(
     "CFS Area", case=False, na=False)
 start = panel[panel["year"] == 2018].set_index("faf_zone")
 end = panel[panel["year"] == 2023].set_index("faf_zone")
@@ -96,7 +117,7 @@ gap["tons_growth_pct"] = (end["tons_k"] / start["tons_k"] - 1) * 100
 gap["emp_growth_pct"] = (end["emp_total"] / start["emp_total"] - 1) * 100
 gap["gap_index"] = gap["tons_growth_pct"] - gap["emp_growth_pct"]
 gap["coverage_pct_2023"] = coverage.reindex(gap.index)
-gap["is_metro"] = (crosswalk.groupby("faf_zone")["is_metro"].any()
+gap["is_metro"] = (regions.set_index("faf_zone")["is_metro"]
                    .reindex(gap.index).fillna(False).astype(bool))
 gap["tons_2023_rank_metro"] = gap.loc[gap["is_metro"], "tons_k_2023"].rank(
     ascending=False, method="first")

@@ -124,8 +124,8 @@ python .\Question\best_4_regions_to_avoid.py
 python .\Question\question_5_trucking_sites_VS_jobs.py
 ```
 
-> [!NOTE]
-> `question_5_trucking_sites_VS_jobs.py` queries the live MySQL database. It requires database credentials set in the environment variable `DATABASE_URL` or in `CrossWalk/aiven_config.env`.
+> [!IMPORTANT]
+> **Live Relational Database Requirement:** Per course policy, every question script programmatically connects to the Aiven MySQL database via SQLAlchemy (`db_conn.py`) and queries tables directly via `pd.read_sql()`. Manual or static CSV exports are eliminated. Database credentials must be present in `CrossWalk/aiven_config.env` or the `DATABASE_URL` environment variable.
 
 ---
 

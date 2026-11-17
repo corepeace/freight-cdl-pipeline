@@ -5,6 +5,12 @@ project's local time (Central Time).
 
 ## November 17, 2026
 
+- Converted all Question scripts (`best_0`, `best_1`, `best_2`, `best_3`,
+  `best_4`, `question_5`) to query the Aiven MySQL relational database live via
+  SQLAlchemy and `pd.read_sql()`, eliminating local CSV dependencies per the
+  ANLY 615 course grading requirement.
+- Added `Question/db_conn.py` shared database connection helper supporting
+  encrypted TLS connections with `DATABASE_URL` and `CrossWalk/aiven_config.env`.
 - Updated root `README.md` repository layout, SQL analysis catalog, and core
   questions table to align with the active production scripts.
 - Added dedicated `Question/README.md` documenting the analytical narrative,
