@@ -42,6 +42,7 @@ freight-cdl-pipeline/
 ├── QCEW/                              # QCEW labor data preparation, schema, and loading
 ├── Question/                          # Analytical question scripts and generated executive charts
 ├── sql_scripts_archive/               # Historical and exploratory SQL queries
+├── ANLY615_Final_Project.ipynb        # Master runnable Jupyter notebook with full analytical pipeline
 ├── carrier_size_query.sql             # Trucking & warehousing establishment vs. job counts (Q5)
 ├── cdl_school_opportunity_query.sql   # CDL training-market demand screen
 ├── q0_gap_index_query.sql              # Regional Freight–Labor Gap Index panel (Q0/Q4)
