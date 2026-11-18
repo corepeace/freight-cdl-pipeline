@@ -3,9 +3,17 @@
 This file records notable changes to the project by date. Dates use the
 project's local time (Central Time).
 
+## November 18, 2026
+
+- Created dedicated submission directory `Relational Database Schema & Data Staging/` per Part 2 course requirements. Moved `schema_mysql.sql` and `fix_faf_schema.sql` into it.
+- Authored comprehensive `Relational Database Schema & Data Staging/README.md` documenting Aiven Cloud MySQL 8.0 provisioning on AWS (`us-east-1`, port 27000, mandatory TLS 1.2+ encryption), schema initialization via MySQL Workbench, complete 8-table relational metadata (5 dimension, 1 bridge, 2 fact tables), and staging verification SQL queries.
+- Created `etl_pipeline_diagram.png` (300 DPI high-resolution architecture diagram) visualizing the 4-stage pipeline: Raw Data Extraction -> Python Wrangling & Normalization -> Aiven Cloud MySQL 8.0 Storage -> Live Analytics & Decision Support.
+- Created `database_schema_diagram.png` (300 DPI high-resolution entity-relationship diagram) visualizing all 8 relational tables (`dim_county`, `dim_faf_region`, `dim_mode`, `dim_naics`, `dim_sctg`, `xwalk_region_county`, `fact_qcew`, `fact_faf`), their primary/foreign keys, and cardinalities matching live MySQL Workbench structure.
+- Finalized master Jupyter Notebook `Codebase & Analysis Pipeline.ipynb` renamed and verified to satisfy all 4 data wrangling rubrics (`.astype()`, `.dropna()`/`.fillna()`, `.drop_duplicates()`, `.apply()`/`pd.merge()`), live SQLAlchemy `pd.read_sql()` connections, and diagnostic/strategic visualizations. All cell outputs cleared for clean distribution.
+
 ## November 17, 2026
 
-- Created `ANLY615_Final_Project.ipynb` master runnable Jupyter notebook. It stitches
+- Created `Codebase & Analysis Pipeline.ipynb` master runnable Jupyter notebook. It stitches
   together the complete analytical pipeline (Step 0 through Question 5) with executive
   narratives, LaTeX formulas, live Aiven MySQL queries, and inline visualizations.
 - Converted all Question scripts (`00_data_quality_audit`, `best_0`, `best_1`, `best_2`, `best_3`,

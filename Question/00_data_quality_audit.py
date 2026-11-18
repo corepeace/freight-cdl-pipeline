@@ -133,6 +133,10 @@ qcew_county = qcew[
     & ~qcew["area_fips"].str[:2].isin(["72", "78"])
 ].copy()
 
+# Documented .dropna() strategy: drop any records missing critical primary key identifiers
+qcew_county = qcew_county.dropna(subset=["area_fips", "industry_code", "year"])
+crosswalk = crosswalk.dropna(subset=["area_fips", "faf_region_id"])
+
 # Audit missingness and confidentiality suppression
 missing_audit = qcew_county.isna().sum().to_frame("Missing_Count")
 missing_audit["Missing_Pct"] = (qcew_county.isna().mean() * 100).round(1)

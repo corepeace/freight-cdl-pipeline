@@ -37,16 +37,19 @@ and are not copied into this repository.
 
 ```text
 freight-cdl-pipeline/
-├── CrossWalk/                         # County-to-FAF region crosswalk builder and source workbooks
-├── FAF_BTS/                           # FAF freight data preparation and loading
-├── QCEW/                              # QCEW labor data preparation, schema, and loading
-├── Question/                          # Analytical question scripts and generated executive charts
-├── sql_scripts_archive/               # Historical and exploratory SQL queries
-├── ANLY615_Final_Project.ipynb        # Master runnable Jupyter notebook with full analytical pipeline
-├── carrier_size_query.sql             # Trucking & warehousing establishment vs. job counts (Q5)
-├── cdl_school_opportunity_query.sql   # CDL training-market demand screen
-├── q0_gap_index_query.sql              # Regional Freight–Labor Gap Index panel (Q0/Q4)
-└── README.md                          # Project overview and repository guide
+├── CrossWalk/                                  # County-to-FAF region crosswalk builder and source workbooks
+├── FAF_BTS/                                    # FAF freight data preparation and loading
+├── QCEW/                                       # QCEW labor data preparation, schema, and loading
+├── Question/                                   # Analytical question scripts and generated executive charts
+├── Relational Database Schema & Data Staging/  # DDL scripts (schema_mysql.sql, fix_faf_schema.sql) & hosting docs
+├── sql_scripts_archive/                        # Historical and exploratory SQL queries
+├── Codebase & Analysis Pipeline.ipynb          # Master runnable Jupyter notebook with full analytical pipeline
+├── database_schema_diagram.png                 # 8-table relational ER diagram (300 DPI high-res)
+├── etl_pipeline_diagram.png                    # End-to-end 4-stage ETL architecture diagram (300 DPI high-res)
+├── carrier_size_query.sql                      # Trucking & warehousing establishment vs. job counts (Q5)
+├── cdl_school_opportunity_query.sql            # CDL training-market demand screen
+├── q0_gap_index_query.sql                      # Regional Freight–Labor Gap Index panel (Q0/Q4)
+└── README.md                                   # Project overview and repository guide
 ```
 
 ## County-to-FAF crosswalk
