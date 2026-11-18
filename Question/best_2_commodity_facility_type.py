@@ -62,7 +62,7 @@ faf["sctg2"] = faf["sctg2"].str.zfill(2)
 faf = (faf[faf["year"].between(YEARS[0], YEARS[-1])]
        .rename(columns={"tons_thousand": "tons_k"}))
 
-# Storage class for each SCTG commodity (same rules as 00_clean_data.py)
+# Storage class for each SCTG commodity (same rules as Step 0 data definitions)
 sctg["sctg2"] = sctg["sctg2"].str.zfill(2)
 sctg = sctg.rename(columns={"commodity_title": "commodity"})
 COLD_CHAIN = {"01", "03", "05", "07"}

@@ -41,15 +41,10 @@ freight-cdl-pipeline/
 ├── FAF_BTS/                           # FAF freight data preparation and loading
 ├── QCEW/                              # QCEW labor data preparation, schema, and loading
 ├── Question/                          # Analytical question scripts and generated executive charts
-├── carrier_size_query.sql             # Trucking & warehousing establishment vs. job counts
-├── cdl_commodity_mix.sql              # Inbound truck tons by region, commodity, and year
-├── cdl_region_year_panel.sql          # Annual panel for CDL opportunity evaluation
+├── sql_scripts_archive/               # Historical and exploratory SQL queries
+├── carrier_size_query.sql             # Trucking & warehousing establishment vs. job counts (Q5)
 ├── cdl_school_opportunity_query.sql   # CDL training-market demand screen
-├── gap_index_query.sql                 # Regional views and Freight–Labor Gap Index ranking
-├── remainder_sensitivity_check.sql     # Sensitivity check excluding state remainder areas
-├── suppressed_coverage_check.sql       # QCEW data suppression coverage by region
-├── trucking_vs_warehousing_query.sql   # Trucking vs. warehousing employment growth comparison
-├── trucking_vs_warehousing_trend.sql   # Annual trends in trucking vs. warehousing employment
+├── q0_gap_index_query.sql              # Regional Freight–Labor Gap Index panel (Q0/Q4)
 └── README.md                          # Project overview and repository guide
 ```
 
@@ -81,53 +76,13 @@ source details, and run instructions:
 
 ## Analysis SQL
 
-The root SQL files are analysis queries that use the loaded FAF and QCEW
-tables; they do not build or load the prepared datasets:
+The root SQL files are core production analysis queries that connect directly to the loaded FAF and QCEW tables:
 
-- `gap_index_query.sql` first checks the stored QCEW industry-code values,
-  then creates views aggregating private trucking and warehousing
-  employment, and inbound truck tonnage, by FAF region and year. Its main
-  query calculates the 2018–2023 freight-tonnage growth percentage minus
-  employment growth percentage (the Gap Index), identifies the 15 regions
-  with the most 2023 inbound tonnage, and returns the five with the highest
-  Gap Index. Review the industry-code check before relying on its `484` and
-  `493` filters.
-- `cdl_school_opportunity_query.sql` ranks FAF regions on trucking
-  employment, employment growth, inbound truck tonnage, and tonnage growth.
-  It is an initial demand-indicator screen, not a measure of CDL-school
-  availability or proof of school viability; school locations and capacity
-  data would be needed to identify underserved areas.
-- `cdl_region_year_panel.sql` returns one row per FAF region per year
-  (2018–2023): NAICS 484 trucking jobs, establishments, wages, QCEW
-  suppression counts, and inbound truck tons/value. It feeds the CDL
-  quadrant chart and dashboard; growth rates and scores are computed in
-  pandas so the dashboard sliders don't re-query the database.
-- `cdl_commodity_mix.sql` returns inbound truck tons by region, SCTG2
-  commodity, and year (2018, 2023) for the dashboard drill-down.
-- `remainder_sensitivity_check.sql` recalculates the 2018–2023 difference
-  between freight-tonnage growth and employment growth (the Gap Index),
-  excluding regions whose names start with `Remainder of`. It reports the
-  five highest Gap Index values among the 15 regions with the most 2023
-  inbound truck tonnage. It requires the `vw_region_labor_annual` and
-  `vw_region_inbound_truck_tons` views created by `gap_index_query.sql` and
-  the `dim_faf_region` table to already exist. The name filter does not
-  exclude whole-state regions that lack the `Remainder of` prefix.
-- `suppressed_coverage_check.sql` reports the percentage of suppressed
-  QCEW county-industry-year rows among rows present in `fact_qcew`, for
-  private trucking (NAICS 484) and warehousing (NAICS 493), grouped by FAF
-  region, and returns the 20 regions with the highest suppression
-  percentage. It requires the loaded `fact_qcew`, `xwalk_region_county`, and
-  `dim_faf_region` tables. Despite the SQL comment's mention of missing
-  coverage, this query measures suppression among present rows; it does not
-  count missing rows or estimate coverage against an expected total.
-- `carrier_size_query.sql` queries establishments and employment by FAF region,
-  industry (NAICS 484 and 493), and year (2018–2023) to assess average worksite
-  size and carrier fragmentation over time.
-- `trucking_vs_warehousing_query.sql` compares 2018–2023 employment growth in
-  trucking (drivers) versus warehousing to examine hiring shifts within
-  regional logistics sectors.
-- `trucking_vs_warehousing_trend.sql` provides annual employment time series for
-  trucking versus warehousing to evaluate long-term compositional shifts.
+- `carrier_size_query.sql` queries private trucking and warehousing establishments and employment by FAF region and year (2018–2023). It is executed live by [`Question/question_5_trucking_sites_VS_jobs.py`](./Question/question_5_trucking_sites_VS_jobs.py) to assess average worksite size and carrier fragmentation over time.
+- `q0_gap_index_query.sql` joins inbound truck freight (`fact_faf`) with logistics employment (`fact_qcew`) via the geographic crosswalk to calculate the Freight–Labor Gap Index panel for Question 0 and Question 4.
+- `cdl_school_opportunity_query.sql` ranks FAF regions on trucking employment, job growth, inbound truck tonnage, and tonnage growth as an initial demand screen for CDL training school expansion.
+
+Historical, exploratory, and ad-hoc sensitivity queries (such as `gap_index_query.sql`, `remainder_sensitivity_check.sql`, `suppressed_coverage_check.sql`, `trucking_vs_warehousing_*.sql`, and intermediate CDL queries) are archived in [`sql_scripts_archive/`](./sql_scripts_archive/).
 
 ## Core Questions and Visualizations (`Question/`)
 
@@ -137,7 +92,7 @@ evaluate market dynamics:
 
 | Script | Business Question & Analytical Focus | Method & Output |
 |---|---|---|
-| `00_clean_data.py` | Diagnostic audits, suppression handling, and data pipeline verification for Question scripts. | Audits data quality, linear gap interpolation, and saves cleaned inputs. |
+| `00_data_quality_audit.py` | **Step 0:** Live relational database data quality audit, confidentiality suppression verification, and balanced-panel coverage. | Audits primary key integrity, NULL vs 0 suppression, and top 15 metro coverage. Output: `00_data_quality_audit.png`. |
 | `best_0_main_top5_shortlist.py` | **Main Question:** Which 5 of the top 15 FAF metros (by 2023 inbound tons) have the largest Freight–Labor Gap Index? | Ranked horizontal bar chart comparing the top 15 metros to national benchmark. Output: `best_0_main_top5_shortlist.png`. |
 | `best_1_where_freight_outruns_labor.py` | **Q1:** In which metropolitan freight regions is inbound tonnage demand growing faster than local logistics labor? | Scatter plot of job growth vs. freight tonnage growth against a 45° parity line. Output: `best_1_where_freight_outruns_labor.png`. |
 | `best_2_commodity_facility_type.py` | **Q2:** What warehouse and facility types (Cold-Chain, High-Value Secure, General Dry Storage) do top regions require? | 100% stacked bar chart of inbound warehousable tons by SCTG commodity category. Output: `best_2_commodity_facility_type.png`. |

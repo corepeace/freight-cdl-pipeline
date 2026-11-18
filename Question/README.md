@@ -26,14 +26,15 @@ flowchart TD
 
 ## Script Overview & Business Answers
 
-### 1. Data Cleaning & Diagnostics: `00_clean_data.py`
-* **Purpose:** Performs end-to-end data auditing, missing value checks, and linear interpolation for the question suite.
+### 1. Data Quality Audit & Diagnostics: `00_data_quality_audit.py`
+* **Purpose:** Performs live relational database data quality audits, confidentiality suppression checks, and balanced-panel coverage validation.
 * **Key Steps:**
-  * Reads FIPS and NAICS codes strictly as zero-padded strings (`"06037"`, `"01"`).
-  * Audits BLS QCEW private sector (`own_code = 5`) county rows (`agglvl_code = 75`).
-  * Distinguishes confidential suppressed cells (`disclosure_code = 'N'`) as **`NULL`**, never zero.
-  * Linearly interpolates single- or two-year suppression gaps inside an established county series, while dropping series that are suppressed at the end-points (2018 or 2023) or for $>2$ years.
-  * Evaluates regional coverage losses and writes validated tables to `clean_data/`.
+  * Queries `fact_qcew`, `fact_faf`, `xwalk_region_county`, `dim_county`, `dim_faf_region`, `dim_naics`, and `dim_sctg` live from Aiven MySQL via SQLAlchemy (`db_conn.py`).
+  * Verifies primary key integrity and confirms zero duplicate rows across all tables.
+  * Audits BLS QCEW confidentiality suppression: confirms that suppressed cells (`is_suppressed = TRUE`) are stored as **`NULL`**, never zero.
+  * Evaluates linear interpolation rules (max 2 internal missing years) and confirms balanced-panel retention.
+  * Measures establishment coverage across the top 15 freight metros (preserving $>80\%$ coverage).
+* **Output:** `00_data_quality_audit.png`.
 
 ---
 
@@ -115,7 +116,8 @@ From the repository root in PowerShell:
 # 1. Install dependencies
 python -m pip install pandas numpy matplotlib seaborn sqlalchemy pymysql openpyxl
 
-# 2. Run any standalone question script
+# 2. Run the Step 0 data quality audit or any question script
+python .\Question\00_data_quality_audit.py
 python .\Question\best_0_main_top5_shortlist.py
 python .\Question\best_1_where_freight_outruns_labor.py
 python .\Question\best_2_commodity_facility_type.py

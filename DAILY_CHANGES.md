@@ -5,12 +5,18 @@ project's local time (Central Time).
 
 ## November 17, 2026
 
-- Converted all Question scripts (`best_0`, `best_1`, `best_2`, `best_3`,
+- Converted all Question scripts (`00_data_quality_audit`, `best_0`, `best_1`, `best_2`, `best_3`,
   `best_4`, `question_5`) to query the Aiven MySQL relational database live via
   SQLAlchemy and `pd.read_sql()`, eliminating local CSV dependencies per the
   ANLY 615 course grading requirement.
-- Added `Question/db_conn.py` shared database connection helper supporting
-  encrypted TLS connections with `DATABASE_URL` and `CrossWalk/aiven_config.env`.
+- Replaced the legacy local raw CSV script `00_clean_data.py` with
+  `Question/00_data_quality_audit.py`, a dedicated live Step 0 Database Data Quality &
+  Diagnostics script. It audits primary key integrity, BLS confidentiality suppression
+  (NULL vs 0), crosswalk mapping, and balanced-panel coverage directly from Aiven MySQL,
+  generating `00_data_quality_audit.png`.
+- Organized root SQL queries: preserved active queries (`carrier_size_query.sql`,
+  `q0_gap_index_query.sql`, `cdl_school_opportunity_query.sql`) in the repository root
+  and moved historical, exploratory, and ad-hoc sensitivity queries to `sql_scripts_archive/`.
 - Updated root `README.md` repository layout, SQL analysis catalog, and core
   questions table to align with the active production scripts.
 - Added dedicated `Question/README.md` documenting the analytical narrative,
