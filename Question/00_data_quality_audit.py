@@ -248,7 +248,7 @@ print(top15_df[["faf_zone", "faf_name", "tons_k_2023", "coverage_pct"]].round(1)
 # ---------------------------------------------------------------------------
 sns.set_theme(style="whitegrid", font_scale=1.05)
 fig, (ax_heat, ax_hist, ax_cov) = plt.subplots(
-    1, 3, figsize=(21, 6.8), gridspec_kw={"width_ratios": [1, 1.1, 1.2]}
+    1, 3, figsize=(21, 7.2), gridspec_kw={"width_ratios": [1, 1.1, 1.2]}
 )
 
 # Panel 1: Suppression Rate Heatmap
@@ -325,12 +325,11 @@ sns.despine(ax=ax_cov)
 # Overall Super Title and Subtitle
 fig.suptitle(
     "Step 0 Data Quality Audit: Confidentiality Suppression, Size Distribution & Panel Coverage",
-    fontsize=16, fontweight="bold", color="#101828", x=0.03, y=0.98, ha="left",
+    fontsize=16, fontweight="bold", color="#101828", x=0.03, y=0.97, ha="left",
 )
 fig.text(
-    0.03, 0.93,
-    "Live Aiven MySQL Audit: Suppressed county cells (disclosure_code = N) are confirmed NULL (not 0);\n"
-    "balanced panel linear interpolation preserves robust coverage across all major freight regions.",
+    0.03, 0.90,
+    "Live Aiven MySQL Audit: Suppressed county cells are confirmed NULL (not 0); balanced panel preserves robust coverage.",
     fontsize=11.5, color="#475467", ha="left",
 )
 fig.text(
@@ -340,7 +339,7 @@ fig.text(
     fontsize=8.5, color="#667085",
 )
 
-fig.subplots_adjust(left=0.14, right=0.97, top=0.83, bottom=0.12, wspace=0.32)
+fig.subplots_adjust(left=0.14, right=0.97, top=0.81, bottom=0.12, wspace=0.32)
 fig.savefig(CHART_PATH, dpi=300, facecolor="white")
 print(f"\nExecutive diagnostic chart saved to {CHART_PATH}")
-plt.show()
+# plt.show()

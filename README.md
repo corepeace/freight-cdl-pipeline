@@ -102,7 +102,8 @@ evaluate market dynamics:
 | `best_2_commodity_facility_type.py` | **Q2:** What warehouse and facility types (Cold-Chain, High-Value Secure, General Dry Storage) do top regions require? | 100% stacked bar chart of inbound warehousable tons by SCTG commodity category. Output: `best_2_commodity_facility_type.png`. |
 | `best_3_labor_tightness.py` | **Q3:** Where is logistics labor market pressure tightest across the United States? | Quadrant scatter of workload increase (tons per job) vs. real CPI-adjusted wage growth. Output: `best_3_labor_tightness.png`. |
 | `best_4_regions_to_avoid.py` | **Q4:** Which freight regions show negative gaps (potential labor oversupply / freight decline) to avoid or treat cautiously? | Dumbbell chart comparing freight growth against employment growth across major markets. Output: `best_4_regions_to_avoid.png`. |
-| `question_5_trucking_sites_VS_jobs.py` | **Q5:** Is trucking splitting into many small carriers while average worksite size contracts? | Indexed time series ($2018=100$) of employer establishments (+36%) vs. jobs (+4%). Output: `question_5_trucking_sites_VS_jobs.png`. |
+| `question_5_trucking_sites_VS_jobs.py` | **Q5:** Is trucking splitting into many small carriers while average worksite size contracts? | Indexed time series ($2018=100$) of employer establishments (+34%) vs. jobs (+4%). Output: `question_5_trucking_sites_VS_jobs.png`. |
+| `question_6_tons_to_wages.py` | **Q6:** Which freight regions move the highest volume of physical cargo per dollar paid to local drivers and warehouse workers? | Ranked horizontal bar chart of freight tonnage per payroll dollar with regex noise stripping. Output: `question_6_tons_to_wages.png`. |
 
 See the [Question/README.md](./Question/README.md) for full script documentation, run commands, and interpretation guides.
 

@@ -5,6 +5,11 @@ project's local time (Central Time).
 
 ## November 18, 2026
 
+- Added `Question/question_6_tons_to_wages.py` measuring regional freight load vs. payroll leverage (inbound truck tons per wage dollar) querying live Aiven MySQL with regex noise-stripping and type casting. Generated `Question/question_6_tons_to_wages.png`.
+- Embedded the complete, syntax-highlighted SQL DDL statements for `schema_mysql.sql` and `fix_faf_schema.sql` (defining all 8 tables, primary keys, foreign keys, and indexes) directly into Cell 0 of `Codebase & Analysis Pipeline.ipynb` and `ANLY615_Final_Project.ipynb`.
+- Integrated Question 6 as a core section into the master notebook `Codebase & Analysis Pipeline.ipynb` (Cells 16 and 17), with updated chart and script catalog tables in Cell 0.
+- Removed redundant Executive Summary markdown cell from the notebooks per user request to streamline deliverables to purely technical, PEP 8, and live database requirements. Synchronized changes with `ANLY615_Final_Project.ipynb`.
+- Synchronized carrier fragmentation figures across all documentation and diagrams to match the live query output (+34% establishments, +4% jobs, average worksite size 11.5 -> 8.9 workers).
 - Created dedicated submission directory `Relational Database Schema & Data Staging/` per Part 2 course requirements. Moved `schema_mysql.sql` and `fix_faf_schema.sql` into it.
 - Authored comprehensive `Relational Database Schema & Data Staging/README.md` documenting Aiven Cloud MySQL 8.0 provisioning on AWS (`us-east-1`, port 27000, mandatory TLS 1.2+ encryption), schema initialization via MySQL Workbench, complete 8-table relational metadata (5 dimension, 1 bridge, 2 fact tables), and staging verification SQL queries.
 - Created `etl_pipeline_diagram.png` (300 DPI high-resolution architecture diagram) visualizing the 4-stage pipeline: Raw Data Extraction -> Python Wrangling & Normalization -> Aiven Cloud MySQL 8.0 Storage -> Live Analytics & Decision Support.
@@ -34,7 +39,7 @@ project's local time (Central Time).
   methodologies, metrics, run instructions, and interpretation limits for
   Questions 0 through 5 (`best_0` through `question_5`).
 - Documented live MySQL/SQLAlchemy data flow for `question_5_trucking_sites_VS_jobs.py`
-  evaluating carrier fragmentation (+36% sites vs. +4% jobs) and its connection
+  evaluating carrier fragmentation (+34% sites vs. +4% jobs) and its connection
   to CDL training school demand.
 
 ## November 16, 2026

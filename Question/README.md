@@ -17,9 +17,10 @@ flowchart TD
     Q2["best_2_commodity_facility_type.py<br/><b>Facility Classification:</b> Cold-chain vs. Secure vs. Dry storage requirements"]
     Q3["best_3_labor_tightness.py<br/><b>Labor Pressure:</b> Workload per worker vs. Real CPI-adjusted pay growth"]
     Q4["best_4_regions_to_avoid.py<br/><b>Risk Screen:</b> Dumbbell chart of negative-gap regions and labor oversupply"]
-    Q5["question_5_trucking_sites_VS_jobs.py<br/><b>Carrier Splintering:</b> Live SQL analysis of carrier fragmentation (+36% sites vs. +4% jobs)"]
+    Q5["question_5_trucking_sites_VS_jobs.py<br/><b>Carrier Splintering:</b> Live SQL analysis of carrier fragmentation (+34% sites vs. +4% jobs)"]
+    Q_W["question_tons_to_wages.py<br/><b>Tons-to-Wage Leverage:</b> Ratio of freight tonnage per payroll dollar"]
 
-    Q0 --> Q1 --> Q2 --> Q3 --> Q4 --> Q5
+    Q0 --> Q1 --> Q2 --> Q3 --> Q4 --> Q5 --> Q_W
 ```
 
 ---
@@ -102,7 +103,7 @@ flowchart TD
   * Computes average site size:
     $$\text{Average Site Size} = \frac{\sum \text{Employment}}{\sum \text{Establishments}}$$
   * Normalizes both series to an index ($2018 = 100$).
-* **Key Finding:** Between 2018 and 2023, U.S. trucking employer establishments surged **+36.3%** while payroll jobs grew only **+4.4%**. Average carrier size shrank from **11.2 to 8.6 workers**.
+* **Key Finding:** Between 2018 and 2023, U.S. trucking employer establishments surged **+34%** while payroll jobs grew only **+4%**. Average carrier size shrank from **11.5 to 8.9 workers**.
 * **Strategic Relevance:** Micro-fleets and small carriers cannot afford in-house driver training academies; they rely entirely on external vocational CDL schools.
 * **Output:** `question_5_trucking_sites_VS_jobs.png`.
 
@@ -124,6 +125,7 @@ python .\Question\best_2_commodity_facility_type.py
 python .\Question\best_3_labor_tightness.py
 python .\Question\best_4_regions_to_avoid.py
 python .\Question\question_5_trucking_sites_VS_jobs.py
+python .\Question\question_tons_to_wages.py
 ```
 
 > [!IMPORTANT]
