@@ -33,27 +33,33 @@ CPI_2018, CPI_2023 = 251.107, 304.702  # BLS CPI-U annual averages
 # ---------------------------------------------------------------------------
 # 1. LOAD FROM MYSQL (SQLAlchemy + pd.read_sql) & BUILD ANSWER TABLE
 # ---------------------------------------------------------------------------
+# Connect live to Aiven Cloud MySQL with TLS encryption
 engine = get_engine()
 with engine.connect() as conn:
+    # 1A. Freight tonnage by destination zone (audited non-preliminary data):
     faf = pd.read_sql(
         text("SELECT dms_dest, year, tons_thousand, is_preliminary FROM fact_faf WHERE is_preliminary = 0"),
         conn,
     )
+    # 1B. County-level employment and total annual payroll for private trucking (484) & warehousing (493):
     qcew = pd.read_sql(
         text("SELECT area_fips, own_code, industry_code, year, annual_avg_emplvl, total_annual_wages FROM fact_qcew WHERE own_code = 5 AND industry_code IN ('484', '493')"),
         conn,
     )
+    # 1C. Geographic crosswalk bridge table:
     crosswalk = pd.read_sql(
         text("SELECT area_fips, faf_region_id FROM xwalk_region_county"),
         conn,
     )
+    # 1D. Metropolitan region descriptive metadata:
     regions = pd.read_sql(
         text("SELECT faf_region_id, faf_region_name_short, faf_region_name FROM dim_faf_region"),
         conn,
     )
 engine.dispose()
 
-# Freight: inbound truck tons by FAF zone x year
+# --- FREIGHT AGGREGATION ---
+# Standardize destination IDs to 3-digit zero-padded strings
 faf["faf_zone"] = faf["dms_dest"].str.zfill(3)
 freight = (
     faf[faf["year"].between(YEARS[0], YEARS[-1])]
@@ -62,8 +68,7 @@ freight = (
     .rename(columns={"tons_thousand": "tons_k"})
 )
 
-# Labor: private 484 + 493 county jobs and wages, balanced panel, short
-# gaps interpolated
+# --- LABOR & WAGE AGGREGATION (BALANCED PANEL WITH CPI PREPARATION) ---
 qcew["area_fips"] = qcew["area_fips"].str.zfill(5)
 qcew["industry_code"] = pd.to_numeric(
     qcew["industry_code"]).astype(int).astype(str)
@@ -74,7 +79,7 @@ qcew = qcew[qcew["own_code"].eq(5)
 
 
 def county_series(value_col):
-    """County x industry x year series: (interpolated, raw)."""
+    """Pivots county data into a multi-year panel and applies bounded linear interpolation."""
     wide = qcew.pivot_table(
         index=["area_fips", "industry_code"],
         columns="year",
@@ -84,10 +89,15 @@ def county_series(value_col):
     return wide.interpolate(axis=1, limit=2, limit_area="inside"), wide
 
 
+# Impute missing internal years for both employment and payroll
 emp_wide_filled, emp_wide = county_series("annual_avg_emplvl")
 wage_wide_filled, _ = county_series("total_annual_wages")
+
+# Enforce balanced panel criteria on employment (endpoints present, max 2 missing internal years)
 balanced = (emp_wide[YEARS[0]].notna() & emp_wide[YEARS[-1]].notna()
             & (emp_wide.isna().sum(axis=1) <= 2))
+
+# Combine balanced employment and payroll into a unified county DataFrame
 county = pd.concat(
     [
         emp_wide_filled.loc[balanced].stack().rename("emp_total"),
@@ -98,6 +108,7 @@ county = pd.concat(
     ],
     axis=1).reset_index()
 
+# Map county labor up to federal FAF freight zones
 crosswalk["area_fips"] = crosswalk["area_fips"].str.zfill(5)
 crosswalk["faf_zone"] = crosswalk["faf_region_id"].str.zfill(3)
 county = county.merge(crosswalk[["area_fips", "faf_zone"]], on="area_fips",
@@ -105,16 +116,22 @@ county = county.merge(crosswalk[["area_fips", "faf_zone"]], on="area_fips",
 labor = county.groupby(["faf_zone", "year"], as_index=False)[
     ["emp_total", "total_wages"]].sum()
 
+# Merge regional freight tonnage with regional labor & payroll
 panel = freight.merge(labor, on=["faf_zone", "year"], how="left")
+
+# Compute baseline ratios:
+# 1. Average nominal annual wage per logistics worker
+# 2. Workload intensity: Tons of inbound truck freight per logistics worker
 panel["avg_annual_pay"] = panel["total_wages"] / panel["emp_total"]
 panel["tons_per_worker"] = panel["tons_k"] * 1000 / panel["emp_total"]
 
-# Region table: gap index, pay, and load per worker, 2018 vs. 2023
+# --- REGIONAL GROWTH METRICS & INFLATION DEFLATION ---
 regions["faf_zone"] = regions["faf_region_id"].str.zfill(3)
 regions["is_metro"] = regions["faf_region_name"].str.contains(
     "CFS Area", case=False, na=False)
 start = panel[panel["year"] == 2018].set_index("faf_zone")
 end = panel[panel["year"] == 2023].set_index("faf_zone")
+
 gap = pd.DataFrame(index=end.index)
 gap["faf_name"] = gap.index.map(regions.set_index("faf_zone")[
                                 "faf_region_name_short"])
@@ -134,9 +151,13 @@ gap["tons_2023_rank_metro"] = gap.loc[gap["is_metro"], "tons_k_2023"].rank(
 gap["is_top15"] = gap["tons_2023_rank_metro"] <= 15
 gap = gap.reset_index()
 
+# --- NATIONAL BENCHMARK CALCULATIONS (CPI DEFLATION) ---
+# Sum national totals to calculate nationwide average workload and real wage trends
 us = panel.groupby("year")[["tons_k", "emp_total", "total_wages"]].sum()
 us_tpw_chg = ((us.loc[2023, "tons_k"] / us.loc[2023, "emp_total"])
               / (us.loc[2018, "tons_k"] / us.loc[2018, "emp_total"]) - 1) * 100
+
+# Deflate nominal national wages by the BLS Consumer Price Index (CPI-U: 251.107 -> 304.702)
 us_pay_real = (
     (us.loc[2023, "total_wages"] / us.loc[2023, "emp_total"])
     / (
@@ -148,13 +169,21 @@ us_pay_real = (
     - 1
 ) * 100
 
+# Isolate top 15 freight metros
 top15 = gap[gap["is_top15"]].sort_values("gap_index", ascending=False).copy()
 top15["shortlist"] = [True] * 5 + [False] * 10
+
+# Deflate regional nominal wages to calculate real purchasing-power pay growth
 top15["real_pay_growth_pct"] = (
     top15["avg_pay_2023"]
     / (top15["avg_pay_2018"] * CPI_2023 / CPI_2018)
     - 1
 ) * 100
+
+# STRUCTURAL TIGHTNESS RULE:
+# A market is defined as "Tight" if:
+# 1. Physical freight load per worker grew faster than the U.S. average (x-axis strain)
+# 2. Employers were forced to increase real wages faster than the U.S. average (y-axis bidding)
 top15["tight"] = ((top15["tons_per_worker_change_pct"] > us_tpw_chg)
                   & (top15["real_pay_growth_pct"] > us_pay_real))
 

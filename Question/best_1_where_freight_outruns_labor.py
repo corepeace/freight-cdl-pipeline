@@ -30,27 +30,33 @@ YEARS = list(range(2018, 2024))
 # ---------------------------------------------------------------------------
 # 1. LOAD FROM MYSQL (SQLAlchemy + pd.read_sql) & BUILD ANSWER TABLE
 # ---------------------------------------------------------------------------
+# Connect live to Aiven Cloud MySQL using centralized TLS-encrypted engine
 engine = get_engine()
 with engine.connect() as conn:
+    # Final truck freight tons by destination zone (excluding preliminary data)
     faf = pd.read_sql(
         text("SELECT dms_dest, year, tons_thousand, is_preliminary FROM fact_faf WHERE is_preliminary = 0"),
         conn,
     )
+    # County-level private commercial employment & establishment counts (NAICS 484 & 493)
     qcew = pd.read_sql(
         text("SELECT area_fips, own_code, industry_code, year, annual_avg_emplvl, annual_avg_estabs FROM fact_qcew WHERE own_code = 5 AND industry_code IN ('484', '493')"),
         conn,
     )
+    # County-to-FAF spatial crosswalk
     crosswalk = pd.read_sql(
         text("SELECT area_fips, faf_region_id FROM xwalk_region_county"),
         conn,
     )
+    # FAF region descriptive metadata
     regions = pd.read_sql(
         text("SELECT faf_region_id, faf_region_name_short, faf_region_name FROM dim_faf_region"),
         conn,
     )
 engine.dispose()
 
-# Freight: inbound truck tons by FAF zone x year
+# --- FREIGHT AGGREGATION ---
+# Standardize destination IDs with 3-digit zero-padding (e.g. '040')
 faf["faf_zone"] = faf["dms_dest"].str.zfill(3)
 freight = (
     faf[faf["year"].between(YEARS[0], YEARS[-1])]
@@ -59,25 +65,35 @@ freight = (
     .rename(columns={"tons_thousand": "tons_k"})
 )
 
-# Labor: private 484 + 493 county jobs, balanced panel, short gaps interpolated
+# --- LABOR AGGREGATION (BALANCED PANEL & BOUNDED INTERPOLATION) ---
+# Standardize FIPS to 5 digits and cast industry codes cleanly
 qcew["area_fips"] = qcew["area_fips"].str.zfill(5)
 qcew["industry_code"] = pd.to_numeric(
     qcew["industry_code"]).astype(int).astype(str)
+
+# Filter for in-scope private logistics employers and exclude unclassified/territory records
 qcew = qcew[qcew["own_code"].eq(5)
             & qcew["industry_code"].isin(["484", "493"])
             & ~qcew["area_fips"].str.endswith("999")
             & ~qcew["area_fips"].str[:2].isin(["72", "78"])]
+
+# Reshape into a time-series matrix across 2018-2023
 employment = qcew.pivot_table(
     index=["area_fips", "industry_code"],
     columns="year",
     values="annual_avg_emplvl",
     aggfunc="first",
 ).reindex(columns=YEARS)
+
+# Balanced panel rule: valid data at both 2018 and 2023 endpoints with max 2 missing internal years
 balanced = (employment[YEARS[0]].notna() & employment[YEARS[-1]].notna()
             & (employment.isna().sum(axis=1) <= 2))
+
+# Impute internal missing years strictly bounded between observed years
 employment = employment.interpolate(axis=1, limit=2, limit_area="inside")
 employment = employment.loc[balanced].stack().rename("emp_total").reset_index()
 
+# Map county employment up to federal FAF freight zones via the spatial bridge table
 crosswalk["area_fips"] = crosswalk["area_fips"].str.zfill(5)
 crosswalk["faf_zone"] = crosswalk["faf_region_id"].str.zfill(3)
 employment = employment.merge(
@@ -89,7 +105,9 @@ employment = employment.merge(
 labor = employment.groupby(["faf_zone", "year"], as_index=False)[
     "emp_total"].sum()
 
-# Coverage: share of 2023 reported establishments kept in the balanced panel
+# --- COVERAGE AUDIT ---
+# Calculate the percentage of 2023 reported establishments preserved in our balanced panel
+# to ensure our balanced filtering does not cause reporting or sample attrition bias
 estabs23 = qcew[qcew["year"] == 2023].merge(
     crosswalk[["area_fips", "faf_zone"]], on="area_fips")
 estabs23["kept"] = (estabs23.set_index(["area_fips", "industry_code"]).index
@@ -100,14 +118,17 @@ coverage = (
     * 100
 )
 
+# Merge freight and labor panels by zone and year
 panel = freight.merge(labor, on=["faf_zone", "year"], how="left")
 
-# Gap index per zone
+# --- COMPUTE 5-YEAR GROWTH RATES & GAP INDEX ---
 regions["faf_zone"] = regions["faf_region_id"].str.zfill(3)
 regions["is_metro"] = regions["faf_region_name"].str.contains(
     "CFS Area", case=False, na=False)
+
 start = panel[panel["year"] == 2018].set_index("faf_zone")
 end = panel[panel["year"] == 2023].set_index("faf_zone")
+
 gap = pd.DataFrame(index=end.index)
 gap["faf_name"] = gap.index.map(regions.set_index("faf_zone")[
                                 "faf_region_name_short"])
@@ -123,7 +144,10 @@ gap["tons_2023_rank_metro"] = gap.loc[gap["is_metro"], "tons_k_2023"].rank(
     ascending=False, method="first")
 gap["is_top15"] = gap["tons_2023_rank_metro"] <= 15
 
+# Filter for metropolitan regions with robust data coverage (>= 80% coverage)
 metros = gap[gap["is_metro"] & (gap["coverage_pct_2023"] >= 80)].copy()
+
+# Flag regions where freight demand outran labor supply (Gap Index > 0)
 metros["freight_outruns_labor"] = metros["gap_index"] > 0
 
 print("=== TABLE: METROS WHERE FREIGHT GREW FASTER THAN LABOR (GAP > 0) ===")

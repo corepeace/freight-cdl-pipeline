@@ -34,27 +34,32 @@ YEARS = list(range(2018, 2024))
 # ---------------------------------------------------------------------------
 # 1. LOAD FROM MYSQL (SQLAlchemy + pd.read_sql) & BUILD ANSWER TABLE
 # ---------------------------------------------------------------------------
+# Connect live to Aiven Cloud MySQL with TLS encryption
 engine = get_engine()
 with engine.connect() as conn:
+    # 1A. Inbound truck tonnage by destination zone (final audited data):
     faf = pd.read_sql(
         text("SELECT dms_dest, year, tons_thousand, is_preliminary FROM fact_faf WHERE is_preliminary = 0"),
         conn,
     )
+    # 1B. County-level employment for private trucking (484) & warehousing (493):
     qcew = pd.read_sql(
         text("SELECT area_fips, own_code, industry_code, year, annual_avg_emplvl FROM fact_qcew WHERE own_code = 5 AND industry_code IN ('484', '493')"),
         conn,
     )
+    # 1C. Geographic bridge crosswalk:
     crosswalk = pd.read_sql(
         text("SELECT area_fips, faf_region_id FROM xwalk_region_county"),
         conn,
     )
+    # 1D. Metropolitan region descriptive names:
     regions = pd.read_sql(
         text("SELECT faf_region_id, faf_region_name_short, faf_region_name FROM dim_faf_region"),
         conn,
     )
 engine.dispose()
 
-# Freight: inbound truck tons by FAF zone x year
+# Standardize destination IDs to 3-digit zero-padded strings
 faf["faf_zone"] = faf["dms_dest"].str.zfill(3)
 freight = (
     faf[faf["year"].between(YEARS[0], YEARS[-1])]
@@ -63,7 +68,7 @@ freight = (
     .rename(columns={"tons_thousand": "tons_k"})
 )
 
-# Labor: private 484 + 493 county jobs, balanced panel, short gaps interpolated
+# Standardize county FIPS and clean industry codes
 qcew["area_fips"] = qcew["area_fips"].str.zfill(5)
 qcew["industry_code"] = pd.to_numeric(
     qcew["industry_code"]).astype(int).astype(str)
@@ -71,6 +76,8 @@ qcew = qcew[qcew["own_code"].eq(5)
             & qcew["industry_code"].isin(["484", "493"])
             & ~qcew["area_fips"].str.endswith("999")
             & ~qcew["area_fips"].str[:2].isin(["72", "78"])]
+
+# Build balanced panel of logistics employment with bounded linear interpolation
 employment = qcew.pivot_table(
     index=["area_fips", "industry_code"],
     columns="year",
@@ -82,6 +89,7 @@ balanced = (employment[YEARS[0]].notna() & employment[YEARS[-1]].notna()
 employment = employment.interpolate(axis=1, limit=2, limit_area="inside")
 employment = employment.loc[balanced].stack().rename("emp_total").reset_index()
 
+# Map county employment up to federal FAF freight zones
 crosswalk["area_fips"] = crosswalk["area_fips"].str.zfill(5)
 crosswalk["faf_zone"] = crosswalk["faf_region_id"].str.zfill(3)
 employment = employment.merge(
@@ -93,18 +101,22 @@ employment = employment.merge(
 labor = employment.groupby(["faf_zone", "year"], as_index=False)[
     "emp_total"].sum()
 
+# Merge regional freight tonnage and logistics labor
 panel = freight.merge(labor, on=["faf_zone", "year"], how="left")
 
+# --- NATIONAL GAP BENCHMARK ---
+# Nationwide freight vs. job growth establishes our objective risk threshold
 us = panel.groupby("year")[["tons_k", "emp_total"]].sum()
 us_growth = (us.loc[2023] / us.loc[2018] - 1) * 100
 us_gap = us_growth["tons_k"] - us_growth["emp_total"]
 
-# Gap index per zone, then the top 15 metros by 2023 inbound truck tons
+# --- REGIONAL GAP INDEX & THREE-TIER RISK CLASSIFICATION ---
 regions["faf_zone"] = regions["faf_region_id"].str.zfill(3)
 regions["is_metro"] = regions["faf_region_name"].str.contains(
     "CFS Area", case=False, na=False)
 start = panel[panel["year"] == 2018].set_index("faf_zone")
 end = panel[panel["year"] == 2023].set_index("faf_zone")
+
 gap = pd.DataFrame(index=end.index)
 gap["faf_name"] = gap.index.map(regions.set_index("faf_zone")[
                                 "faf_region_name_short"])
@@ -115,6 +127,7 @@ gap["gap_index"] = gap["tons_growth_pct"] - gap["emp_growth_pct"]
 gap["is_metro"] = (regions.set_index("faf_zone")["is_metro"]
                    .reindex(gap.index).fillna(False).astype(bool))
 
+# Filter for the 15 largest U.S. freight metros by tonnage, sorted by most negative gap first
 top15 = (
     gap[gap["is_metro"]]
     .sort_values("tons_k_2023", ascending=False)
@@ -122,6 +135,13 @@ top15 = (
     .sort_values("gap_index")
     .reset_index(drop=True)
 )
+
+# DECISION RULE LOGIC:
+# Because national hiring (+28%) far outran freight (-1.5%), all top 15 metros had negative gaps.
+# We calibrate against the national benchmark (-29.8 points):
+# 1. Prioritize: Positive gap (freight outgrew labor)
+# 2. Avoid / short-term only: Gap is WORSE than national benchmark (excess capacity risk)
+# 3. Selective entry: Gap is negative, but BETTER than national benchmark (balanced growth)
 top15["entry_class"] = top15["gap_index"].apply(
     lambda gap: (
         "Prioritize"

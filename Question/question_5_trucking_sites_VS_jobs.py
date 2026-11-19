@@ -44,7 +44,12 @@ COLORS = {"Establishments": "#7A3E9D", "Jobs": "#E07A35"}
 # ---------------------------------------------------------------------------
 # 1. CONNECT TO MYSQL AND QUERY LIVE (SQLAlchemy + pd.read_sql via db_conn)
 # ---------------------------------------------------------------------------
+# Obtain live TLS-encrypted SQLAlchemy engine configured with Aiven credentials
 engine = get_engine()
+
+# Read the dedicated external SQL query (carrier_size_query.sql) and execute live.
+# The SQL query pre-aggregates worksites (annual_avg_estabs) and jobs (annual_avg_emplvl)
+# for trucking (484) and warehousing (493) by FAF region and year directly inside MySQL.
 with engine.connect() as connection:
     data = pd.read_sql(text(SQL_FILE.read_text(encoding="utf-8")), connection)
 engine.dispose()
@@ -52,19 +57,27 @@ print(f"Queried {len(data)} region-industry-year rows live from MySQL.")
 
 
 # ---------------------------------------------------------------------------
-# 2. BUILD THE ANSWER TABLE (pandas)
+# 2. FEATURE ENGINEERING & AVERAGE WORKSITE INDEXING (pandas)
 # ---------------------------------------------------------------------------
-# U.S. trucking (NAICS 484) totals by year, published counties only.
+# Filter specifically for Truck Transportation (NAICS 484)
 truck = data[data["industry_code"].astype(str) == "484"]
+
+# Sum establishments and employment across all published counties by year
 us = truck.groupby("year")[["establishments", "employment"]].sum().astype(float)
+
+# FEATURE ENGINEERING: Average Worksite Size (Workers per Site)
+# Formula: Total Commercial Trucking Jobs / Total Trucking Establishments
 us["avg_size"] = us["employment"] / us["establishments"]
 first, last = int(us.index.min()), int(us.index.max())
 
+# BASE INDEXING (2018 = 100):
+# Reshape using .melt() to allow unified multi-series line plotting in Seaborn
 trend = pd.DataFrame({
     "Establishments": us["establishments"] / us.loc[first, "establishments"] * 100,
     "Jobs": us["employment"] / us.loc[first, "employment"] * 100,
 }).reset_index().melt(id_vars="year", var_name="measure", value_name="index")
 
+# Compute cumulative 5-year growth rates from 2018 to 2023
 estab_growth = 100 * (us.loc[last, "establishments"] / us.loc[first, "establishments"] - 1)
 job_growth = 100 * (us.loc[last, "employment"] / us.loc[first, "employment"] - 1)
 

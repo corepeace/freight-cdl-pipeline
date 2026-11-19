@@ -32,16 +32,19 @@ RATIO = "Ratio of Tons to Wages"
 # ---------------------------------------------------------------------------
 # 1. QUERY LIVE DATABASE (SQLAlchemy + pd.read_sql)
 # ---------------------------------------------------------------------------
+# Connect live to Aiven MySQL with encrypted TLS
 engine = get_engine()
 with engine.connect() as conn:
-    # Inbound truck freight (2023) by destination region
+    # 1A. Inbound truck freight (2023) by destination region:
+    # Pushes the aggregation to MySQL: SUM(tons_thousand * 1000) converts thousands of tons to exact tons
     faf = pd.read_sql(
         text("SELECT dms_dest AS faf_region_id, SUM(tons_thousand * 1000) AS total_tons "
              "FROM fact_faf WHERE year = 2023 AND is_preliminary = 0 "
              "GROUP BY dms_dest"),
         conn,
     )
-    # Total annual wages (2023) mapped to FAF regions for trucking (484) & warehousing (493)
+    # 1B. Total annual wages (2023) mapped to FAF regions for trucking (484) & warehousing (493):
+    # Joins county payroll from fact_qcew with xwalk_region_county directly inside SQL
     wages = pd.read_sql(
         text("SELECT x.faf_region_id, SUM(q.total_annual_wages) AS total_wages "
              "FROM fact_qcew q "
@@ -50,34 +53,39 @@ with engine.connect() as conn:
              "GROUP BY x.faf_region_id"),
         conn,
     )
-    # Region descriptive names
+    # 1C. Region descriptive names from dim_faf_region
     regions = pd.read_sql(
         text("SELECT faf_region_id, faf_region_name_short AS Region FROM dim_faf_region"),
         conn,
     )
 engine.dispose()
 
-# Standardize geographic keys with zero-padding
+# Standardize geographic keys with 3-digit zero-padding
 faf["faf_region_id"] = faf["faf_region_id"].astype(str).str.zfill(3)
 wages["faf_region_id"] = wages["faf_region_id"].astype(str).str.zfill(3)
 regions["faf_region_id"] = regions["faf_region_id"].astype(str).str.zfill(3)
 
 # ---------------------------------------------------------------------------
-# 2. MERGE DATA AND COMPUTE RATIO
+# 2. MERGE DATA AND COMPUTE FREIGHT-TO-PAYROLL LEVERAGE RATIO
 # ---------------------------------------------------------------------------
+# Combine region descriptions, total freight tonnage, and total annual payroll
 summary = regions.merge(faf, on="faf_region_id").merge(wages, on="faf_region_id")
+
+# ECONOMIC METRIC: Freight Tons per Wage Dollar
+# Measures physical cargo burden handled for each dollar invested in logistics payroll
 summary[RATIO] = summary["total_tons"] / summary["total_wages"]
 
 # ---------------------------------------------------------------------------
-# 3. DATA WRANGLING: TYPE CASTING & TEXT STRIPPING
+# 3. DATA WRANGLING RUBRICS: TYPE CASTING, TEXT STRIPPING & DROPNA
 # ---------------------------------------------------------------------------
-# Turn the column into real numbers in case it came in with noise/text formatting
+# Programmatic noise removal: strip any non-numeric characters using regex,
+# then enforce float conversion via pd.to_numeric()
 summary[RATIO] = pd.to_numeric(
     summary[RATIO].astype(str).str.replace(r"[^0-9.\-]", "", regex=True),
     errors="coerce",
 )
 
-# Keep the 10 regions with the highest ratio
+# Missing value diagnosis & remediation: drop any NaN values and select the Top 10 highest-leverage hubs
 top10 = summary.dropna(subset=[RATIO]).nlargest(10, RATIO)
 
 print("\n=== TOP 10 REGIONS: RATIO OF TONS TO WAGES (2023) ===")
