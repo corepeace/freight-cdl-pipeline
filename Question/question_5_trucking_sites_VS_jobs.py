@@ -1,5 +1,5 @@
 """
-ANLY 615 — Question 5: Is trucking splitting into many small carriers?
+Freight–Labor Analytics — Q5: Is trucking splitting into many small carriers?
 
 Plots U.S. trucking (NAICS 484) establishments and jobs for 2018-2023 as
 an index (2018 = 100) with seaborn, and saves question_5_trucking_sites_VS_jobs.png.

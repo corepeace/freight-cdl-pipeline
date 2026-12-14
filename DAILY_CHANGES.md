@@ -3,6 +3,18 @@
 This file records notable changes to the project by date. Dates use the
 project's local time (Central Time).
 
+## December 13–14, 2026
+
+- **Enterprise Rebranding & Executive Narrative:** Elevated the repository from an academic project to an enterprise-grade Decision-Intelligence Platform; authored `INDUSTRY_BRIEF.md` (executive thesis, phased wave playbook, and due-diligence FAQ covering truck vs. rail scope, Top 10/15/20 cutoff sensitivity, small/contracting above-parity bubbles, 2018 baseline workload vs. growth, and `Los Angeles` vs. `LA` Louisiana naming). Removed academic course/rubric phrasing across active scripts, READMEs, SQL DDL, notebooks, and presentation slides.
+- **Interactive What-If Decision App (`dashboard_app.py`):** Built and verified a live Streamlit + Plotly command center connected to cloud MySQL via `Question/db_conn.py`, featuring real-time sliders for study period, labor scope (`484+493`, `484`, `493`), `Top-N` metro cutoffs (`5–84`), shortlist count (`Top K`), coverage threshold, cargo-mix drill-downs, and an interactive 10-year leased DC financial simulator.
+- **Unified Visual Language & Analytical Upgrades:**
+  - Redesigned `Question/best_1_where_freight_outruns_labor.py` to align colors with siting tiers (**Green** = Top-5 Shortlist, **Red** = Top-15 Oversupplied/Avoid, **Blue** = small non-Top-15 above-parity hubs), added `0%` crosshairs, legend, collision-free labels, and growing-vs-shrinking split output.
+  - Added Top 10 / 15 / 20 cutoff sensitivity output to `Question/best_0_main_top5_shortlist.py`.
+  - Added 2018 baseline `tons_per_worker_2018` and unified non-red tight-labor styling in `Question/best_3_labor_tightness.py`.
+  - Aligned `Selective entry` to green (`#1B7837`) in `Question/best_4_regions_to_avoid.py`.
+  - Regenerated `best_0`, `best_1`, `best_3`, and `best_4` PNGs live against Azure MySQL and embedded the updated visuals and `"Los Angeles"` naming fixes into `FINAL_SUBMISSION/Milestone 3_Presentation.pptx`, `FINAL_SUBMISSION/JP/Milestone 3_Presentation (1).pptx`, and `POWERPINT.pptx`.
+- **Cloud Migration to Azure MySQL & Config Hardening:** Provisioned **Azure Database for MySQL 8.0 Flexible Server** (`freight-cdl-db.mysql.database.azure.com`, `defaultdb`, port `3306`), initialized `schema_mysql.sql` + `fix_faf_schema.sql`, and loaded all 7 normalized tables (`31,123` QCEW rows, `32,760` FAF rows, `3,122` crosswalk rows). Renamed credential lookup to provider-neutral `db_config.env` (with `aiven_config.env` fallback), protected `**/db_config.env` and `**/azure_config.env` in `.gitignore`, and removed local scratch files (`.kilo/`, `.virtual_documents/`, `anaconda_projects/`, `Untitled.ipynb`).
+
 ## November 18, 2026
 
 - Added `Question/question_6_tons_to_wages.py` measuring regional freight load vs. payroll leverage (inbound truck tons per wage dollar) querying live Aiven MySQL with regex noise-stripping and type casting. Generated `Question/question_6_tons_to_wages.png`.

@@ -1,7 +1,7 @@
 """
 clean_qcew.py
 ------------------------------------------------------------
-Rebuilds the cleaned QCEW extract for the ANLY 615 freight-labor project,
+Rebuilds the cleaned QCEW extract for the Freight–Labor Analytics Platform,
 runnable locally in VS Code (no need to re-paste this chat's work).
 
 What this does, step by step (matches the proposal's Section 4 strategy):
@@ -39,7 +39,7 @@ OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 YEARS = [2018, 2019, 2020, 2021, 2022, 2023]
 INDUSTRIES = [484, 493]
 
-HEADERS = {"User-Agent": "Mozilla/5.0 (ANLY615 student project)"}
+HEADERS = {"User-Agent": "FreightLaborPipeline/1.0 (BLS QCEW ETL)"}
 
 
 def download_industry_year(year: int, industry: int) -> pd.DataFrame:

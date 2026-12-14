@@ -1,6 +1,6 @@
 # Core Analytical Questions and Visualizations (`Question/`)
 
-This directory contains the analytical scripts, data wrangling pipelines, and executive visualizations that answer the primary research and business questions for the ANLY 615 semester project.
+This directory contains the analytical scripts, data wrangling pipelines, and executive visualizations powering the U.S. Freight & Distribution Center Siting Decision-Intelligence Platform.
 
 Together, these scripts examine how regional freight activity connects with trucking and warehousing employment across the United States between **2018 and 2023**.
 
@@ -132,7 +132,7 @@ python .\Question\question_tons_to_wages.py
 ```
 
 > [!IMPORTANT]
-> **Live Relational Database Requirement:** Per course policy, every question script programmatically connects to the cloud MySQL database (Azure / Aiven) via SQLAlchemy (`db_conn.py`) and queries tables directly via `pd.read_sql()`. Manual or static CSV exports are eliminated. Database credentials must be present in `CrossWalk/db_config.env` (or `CrossWalk/aiven_config.env`) or the `DATABASE_URL` environment variable.
+> **Live Relational Database Architecture:** Every analytical module connects directly to the cloud MySQL database (Azure / Aiven) via SQLAlchemy (`db_conn.py`) and queries tables live via `pd.read_sql()`, eliminating manual CSV exports. Database credentials must be present in `CrossWalk/db_config.env` (or `CrossWalk/aiven_config.env`) or the `DATABASE_URL` environment variable.
 
 ---
 

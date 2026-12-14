@@ -1,15 +1,8 @@
-# U.S. Distribution Center Siting & Freight–Labor Gap Pipeline
+# U.S. Distribution Center Siting & Freight–Labor Decision Intelligence Platform
 
-> **Executive Summary:** Between 2018 and 2023, U.S. trucking and warehousing jobs grew **+28.3%** (warehousing **+67%**) while inbound truck tonnage slipped **−1.5%**. Using a live cloud relational database (Aiven MySQL 8.0) joining **BTS FAF5** freight flows and **BLS QCEW** county labor records, this pipeline quantifies where capacity outran cargo—identifying **Minneapolis–St. Paul, Northern New Jersey, Boston, and Chicago** as disciplined DC expansion priorities while flagging oversupplied Sunbelt corridors for short-term leases only.
+> **Executive Summary:** Between 2018 and 2023, U.S. trucking and warehousing jobs grew **+28.3%** (warehousing **+67%**) while inbound truck tonnage slipped **−1.5%**. Powered by a live cloud relational database (**Azure Database for MySQL 8.0** / Aiven-compatible) joining **BTS FAF5** freight flows and **BLS QCEW** county labor records, this decision-intelligence platform quantifies where capacity outran cargo—identifying **Minneapolis–St. Paul, Northern New Jersey, Boston, and Chicago** as disciplined DC expansion priorities while flagging oversupplied Sunbelt corridors for short-term leases only.
 
-Start with the executive narrative and industry due-diligence FAQ in [**`INDUSTRY_BRIEF.md`**](./INDUSTRY_BRIEF.md), or explore the analytical storyline in [**`Question/README.md`**](./Question/README.md).
-
-## Learning the project scripts
-
-The [ANLY 615 learning map](./docs/learning-resources/PROJECT_READINGS.md)
-connects the project workflow to the course PDF topics and the professor's
-class and homework examples. The course PDFs remain in the course/Perusall
-and are not copied into this repository.
+Start with the executive narrative and industry due-diligence FAQ in [**`INDUSTRY_BRIEF.md`**](./INDUSTRY_BRIEF.md), launch the interactive simulator in [**`dashboard_app.py`**](./dashboard_app.py), or explore the analytical modules in [**`Question/README.md`**](./Question/README.md).
 
 > [!IMPORTANT]
 > **Exploring CDL school opportunities?** Start with
@@ -36,16 +29,18 @@ freight-cdl-pipeline/
 ├── CrossWalk/                                  # County-to-FAF region crosswalk builder and source workbooks
 ├── FAF_BTS/                                    # FAF freight data preparation and loading
 ├── QCEW/                                       # QCEW labor data preparation, schema, and loading
-├── Question/                                   # Analytical question scripts and generated executive charts
-├── Relational Database Schema & Data Staging/  # DDL scripts (schema_mysql.sql, fix_faf_schema.sql) & hosting docs
+├── Question/                                   # Analytical scripts, db_conn.py, and generated executive charts
+├── FINAL_SUBMISSION/                           # Relational DDL (schema_mysql.sql, fix_faf_schema.sql) & presentation deck
 ├── sql_scripts_archive/                        # Historical and exploratory SQL queries
+├── dashboard_app.py                            # Interactive Streamlit + Plotly "What-If" Executive Command Center
+├── INDUSTRY_BRIEF.md                           # Executive narrative, siting playbook & industry due-diligence FAQ
 ├── Codebase & Analysis Pipeline.ipynb          # Master runnable Jupyter notebook with full analytical pipeline
 ├── database_schema_diagram.png                 # 8-table relational ER diagram (300 DPI high-res)
 ├── etl_pipeline_diagram.png                    # End-to-end 4-stage ETL architecture diagram (300 DPI high-res)
 ├── carrier_size_query.sql                      # Trucking & warehousing establishment vs. job counts (Q5)
 ├── cdl_school_opportunity_query.sql            # CDL training-market demand screen
 ├── q0_gap_index_query.sql                      # Regional Freight–Labor Gap Index panel (Q0/Q4)
-└── README.md                                   # Project overview and repository guide
+└── README.md                                   # Platform overview and repository guide
 ```
 
 ## County-to-FAF crosswalk
@@ -103,25 +98,20 @@ evaluate market dynamics:
 
 See the [Question/README.md](./Question/README.md) for full script documentation, run commands, and interpretation guides.
 
-## CDL School Opportunity Screening & Interactive Dashboard
+## Interactive "What-If" Command Center (`dashboard_app.py`)
 
-The repository also provides a live-database workflow evaluating Commercial Driver's
-License (CDL) training school expansion opportunities. Because national freight
-tonnage was flat from 2018 to 2023 while driver pay surged +23%, this model
-identifies markets that are **"Growing and Paying Up"**:
+In addition to the static executive charts in `Question/`, [dashboard_app.py](./dashboard_app.py) provides an interactive **Streamlit + Plotly** web application connected live to cloud MySQL (`Question/db_conn.py`):
 
-- **Opportunity Quadrant** (`best_6_cdl_market_quadrant.py`): Plots 81 city markets
-  with $\ge 500$ trucking jobs by jobs added vs. wage growth above national average.
-- **Interactive Dashboard** (`cdl_dashboard.py`): Streamlit web application with
-  tunable scoring weights, animated bubble charts, and commodity mix drill-downs.
-- **Live Database Connection** (`cdl_db.py`): Shared helper querying Aiven MySQL
-  live via SQLAlchemy with `pd.read_sql()`.
+- **Screening Sensitivity Sliders:** Dynamically adjust study years (`2018–2023`), labor scope (`484 + 493`, `484` only, or `493` only), Top-N metro cutoff (`5–84`), shortlist size (`Top K`), and county coverage threshold.
+- **10-Year DC Financial Simulator:** Model leased DC size, revenue/sq ft, lease + OpEx, utilization, oversupply pricing discounts, and discount rate live to quantify the NPV advantage of tight vs. oversupplied markets.
+- **Workforce & CDL Leverage:** Inspect NAICS 484 carrier fragmentation (`+34%` sites vs. `+4%` jobs, shrinking average site from `11.5` to `8.9` workers) and high-tonnage-per-payroll-dollar CDL corridors alongside [`cdl_school_opportunity_query.sql`](./cdl_school_opportunity_query.sql).
 
-Run CDL tools from the repository root:
+Launch the dashboard locally using `uv` (or your active virtual environment):
 
 ```powershell
-python -m pip install pandas matplotlib seaborn sqlalchemy pymysql streamlit plotly
-python Question\question_5_trucking_sites_VS_jobs.py
+uv venv .venv --python 3.12
+uv pip install --python .venv\Scripts\python.exe pandas matplotlib sqlalchemy pymysql streamlit plotly
+.\.venv\Scripts\streamlit.exe run dashboard_app.py
 ```
 
 ## Safe handling and data availability

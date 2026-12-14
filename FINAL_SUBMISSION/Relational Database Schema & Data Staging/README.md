@@ -1,8 +1,8 @@
-# Part 2: Relational Database Schema & Data Staging
+# Relational Database Schema & Data Staging
 
-**Course:** ANLY 615 — Relational Database Analytics  
-**Semester Project:** Freight–Labor Gap Analysis (2018–2023)  
-**Database Host:** Aiven Cloud MySQL 8.0 (AWS `us-east-1`, Port 27000, Mandatory TLS)
+**Platform:** Freight–Labor Decision Intelligence Platform  
+**Scope:** U.S. Freight–Labor Gap Analysis (2018–2023)  
+**Database Host:** Cloud MySQL 8.0 (Azure Flexible Server / Aiven-compatible, Mandatory TLS)
 
 ---
 

@@ -15,7 +15,7 @@ to load them into Aiven MySQL.
 
 ## What the project is studying
 
-The semester project examines how freight activity relates to the freight
+The platform examines how freight activity relates to the freight
 labor force across places and over time. It brings together two complementary
 data sources:
 

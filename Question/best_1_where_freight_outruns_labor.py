@@ -1,11 +1,11 @@
 """
-ANLY 615 — BEST CHART, Q1: Where is freight outrunning labor?
+Freight–Labor Analytics — Q1: Where is freight outrunning labor?
 
 Answer chart: one scatter of every FAF metro, job growth (x) vs.
 truck-ton growth (y).
 Points above the dashed 45° line are where freight grew faster than labor.
 
-Data flow (course rule: live database only, no CSV exports):
+Data flow (production architecture: live cloud MySQL queries, no static CSV exports):
   1. Connect to Aiven MySQL with SQLAlchemy engine (TLS encrypted).
   2. Query fact_faf, fact_qcew, xwalk_region_county, and dim_faf_region
      directly into Pandas via pd.read_sql().

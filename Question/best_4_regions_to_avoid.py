@@ -1,5 +1,5 @@
 """
-ANLY 615 — BEST CHART, Q4: Which regions have a negative gap and should
+Freight–Labor Analytics — Q4: Which regions have a negative gap and should
 be avoided?
 
 All top-15 metros are negative, so the U.S. gap is the cut-off:
@@ -9,7 +9,7 @@ Answer chart: dumbbell (freight growth vs. job growth) for each top-15
 metro, sorted by gap and colored by class. The longer the bar, the bigger
 the oversupply.
 
-Data flow (course rule: live database only, no CSV exports):
+Data flow (production architecture: live cloud MySQL queries, no static CSV exports):
   1. Connect to Aiven MySQL with SQLAlchemy engine (TLS encrypted).
   2. Query fact_faf, fact_qcew, xwalk_region_county, and dim_faf_region
      directly into Pandas via pd.read_sql().

@@ -1,4 +1,4 @@
-"""Shared live-database connection helper for ANLY 615 Question scripts.
+"""Shared live-database connection helper for Freight–Labor Analytics modules.
 
 Connects to the project MySQL database (Azure or Aiven) via SQLAlchemy + PyMySQL with TLS.
 Credentials are read from DATABASE_URL, CrossWalk/db_config.env, or CrossWalk/aiven_config.env.

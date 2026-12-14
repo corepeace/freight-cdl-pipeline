@@ -1,12 +1,12 @@
 """
-ANLY 615 — Project Step 0: Live Database Data Quality Audit & Diagnostics
+Freight–Labor Analytics — Step 0: Live Database Data Quality Audit & Diagnostics
 Freight–Labor Gap: Where Freight Demand Is Outrunning Logistics Labor (2018–2023)
 
 Audits data quality, missingness, and confidentiality suppression directly from
 the live Aiven MySQL database, validates relational table integrity, and saves
 an executive diagnostic chart to 00_data_quality_audit.png.
 
-Meets ANLY 615 Data Wrangling Standards:
+Production Data Quality Standards:
   - Data Type Casting & Cleaning: .astype(), pd.to_numeric(), .str.zfill()
   - Duplicate Handling: .duplicated().sum(), .drop_duplicates()
   - Missing Value Remediation: .isna().sum(), NULL vs 0 audit, .interpolate(), .fillna()
@@ -329,12 +329,12 @@ fig.suptitle(
 )
 fig.text(
     0.03, 0.90,
-    "Live Aiven MySQL Audit: Suppressed county cells are confirmed NULL (not 0); balanced panel preserves robust coverage.",
+    "Live Cloud MySQL Audit: Suppressed county cells are confirmed NULL (not 0); balanced panel preserves robust coverage.",
     fontsize=11.5, color="#475467", ha="left",
 )
 fig.text(
     0.01, 0.01,
-    "Source: BLS QCEW & FAF5, queried live from Aiven MySQL via SQLAlchemy. Prepared per ANLY 615 relational database requirement.\n"
+    "Source: BLS QCEW & FAF5, queried live from cloud MySQL via SQLAlchemy. Enterprise Freight & Labor Analytics Platform.\n"
     "Linear interpolation is restricted to max 2 internal suppressed years inside established county series.",
     fontsize=8.5, color="#667085",
 )

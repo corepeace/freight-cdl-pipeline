@@ -1,5 +1,5 @@
--- ANLY 615 Semester Project: Freight & Labor Growth Analysis
--- MySQL 8.0 schema (Aiven), matching the proposal's 7-table + bridge design.
+-- Freight–Labor Decision Intelligence Platform: Freight & Labor Growth Analysis
+-- MySQL 8.0 schema (Cloud MySQL), matching the 7-table + bridge star design.
 -- Replaces the flat `qcew_freight_labor` table with the normalized structure.
 -- Run this against `defaultdb` on Aiven.
 

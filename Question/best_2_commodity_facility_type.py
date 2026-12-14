@@ -1,5 +1,5 @@
 """
-ANLY 615 — BEST CHART, Q2: Which commodity groups drive demand in each top
+Freight–Labor Analytics — Q2: Which commodity groups drive demand in each top
 region, and does a site need cold-chain, secure (high-value), or general dry
 storage?
 
@@ -7,7 +7,7 @@ Answer chart: 100% stacked bar of each top-15 region's WAREHOUSABLE inbound
 truck tons (bulk like gravel and fuel removed) by storage class, shortlist
 first.
 
-Data flow (course rule: live database only, no CSV exports):
+Data flow (production architecture: live cloud MySQL queries, no static CSV exports):
   1. Connect to Aiven MySQL with SQLAlchemy engine (TLS encrypted).
   2. Query fact_faf, dim_sctg, fact_qcew, xwalk_region_county, and dim_faf_region
      directly into Pandas via pd.read_sql().

@@ -86,3 +86,11 @@ In federal FAF5 and BLS tables, **`LA`** is exclusively the U.S. postal abbrevia
 1. **Modal & Real-Estate Enrichment:** Incorporate FAF5 rail/intermodal inbound tonnage (`dms_mode IN ('1','2','5')`), CBRE/CoStar submarket warehouse vacancy and triple-net (NNN) asking rents, and 2024–2025 QCEW releases.
 2. **County-Level Site Selection:** Drill inside the 4 recommended metro corridors (Twin Cities, Northern NJ, Greater Boston, Chicagoland) using county-level QCEW wage/establishment density and interstate/rail-ramp proximity.
 3. **Scope Disclosures:** FAF5 flows are modeled federal freight estimates rather than weigh-station counts; QCEW tracks private-sector payroll establishments (`own_code = 5`) and excludes non-employer owner-operators; suppressed small-county cells are stored strictly as `NULL` (never `0`) and validated via an 80% establishment-coverage balanced panel.
+
+---
+
+## 6. Production Platform Architecture & Interactive Decision App
+
+- **Cloud Relational Warehouse:** Hosted on **Azure Database for MySQL 8.0 (Flexible Server)** (`freight-cdl-db.mysql.database.azure.com`, TLS-encrypted, InnoDB, 8 normalized tables: 5 dimensions, 1 county-to-FAF bridge, 2 fact tables). Credentials are isolated locally in `CrossWalk/db_config.env` (git-ignored).
+- **Interactive What-If Command Center ([dashboard_app.py](file:///c:/Users/habib/Desktop/HABIB/Texas%20A%26M%20Univ/Github/freight-cdl-pipeline/dashboard_app.py)):** Live Streamlit + Plotly decision application (`.\.venv\Scripts\streamlit.exe run dashboard_app.py`) enabling stakeholders to test study-year sub-windows, industry scope (`484+493` vs. `484` vs. `493`), `Top-N` metro cutoffs (`5–84`), county coverage thresholds, and 10-year DC lease economics in real time.
+- **SQL & BI Readiness:** Compatible with **DBeaver** (for live SQL execution and ER inspection) and **Power BI Desktop** (Import mode against the 8-table schema).

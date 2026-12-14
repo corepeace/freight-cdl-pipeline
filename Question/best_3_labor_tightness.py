@@ -1,5 +1,5 @@
 """
-ANLY 615 — BEST CHART, Q3: Where is logistics labor tight?
+Freight–Labor Analytics — Q3: Where is logistics labor tight?
 
 Two signals, both compared with the U.S. as a whole:
   x: change in inbound truck tons per trucking + warehousing job
@@ -7,7 +7,7 @@ Two signals, both compared with the U.S. as a whole:
   y: real (CPI-adjusted) growth in average annual pay
 Top-right quadrant = tight labor market.
 
-Data flow (course rule: live database only, no CSV exports):
+Data flow (production architecture: live cloud MySQL queries, no static CSV exports):
   1. Connect to Aiven MySQL with SQLAlchemy engine (TLS encrypted).
   2. Query fact_faf, fact_qcew, xwalk_region_county, and dim_faf_region
      directly into Pandas via pd.read_sql().

@@ -1,11 +1,11 @@
 """
-ANLY 615 — Question 6: Freight Load vs. Payroll Leverage (Tons to Wages Ratio)
+Freight–Labor Analytics — Q6: Freight Load vs. Payroll Leverage (Tons to Wages Ratio)
 
 Connects live to Aiven MySQL, pulls inbound truck tons from fact_faf and 
 wages from fact_qcew, calculates the ratio of tons per wage dollar, and 
 plots the Top 10 regions with a horizontal bar chart.
 
-Data Flow (Course Rule: Live database only, no local CSV files):
+Data Flow (Production Architecture: Live cloud MySQL queries, no static CSV files):
   1. Connect to Aiven MySQL with SQLAlchemy engine (TLS encrypted).
   2. Query fact_faf, fact_qcew, xwalk_region_county, and dim_faf_region
      directly into Pandas via pd.read_sql().
@@ -76,7 +76,7 @@ summary = regions.merge(faf, on="faf_region_id").merge(wages, on="faf_region_id"
 summary[RATIO] = summary["total_tons"] / summary["total_wages"]
 
 # ---------------------------------------------------------------------------
-# 3. DATA WRANGLING RUBRICS: TYPE CASTING, TEXT STRIPPING & DROPNA
+# 3. DATA NORMALIZATION & VALIDATION: TYPE CASTING, TEXT STRIPPING & DROPNA
 # ---------------------------------------------------------------------------
 # Programmatic noise removal: strip any non-numeric characters using regex,
 # then enforce float conversion via pd.to_numeric()

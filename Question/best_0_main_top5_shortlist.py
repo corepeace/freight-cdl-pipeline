@@ -1,5 +1,5 @@
 """
-ANLY 615 — BEST CHART, Main Question
+Freight–Labor Analytics — Main Question
 Which 5 of the top 15 FAF metros (by 2023 inbound truck tons) have the largest
 Freight–Labor Gap Index?
 Gap = % growth in truck tons − % growth in 484+493 jobs
@@ -7,7 +7,7 @@ Gap = % growth in truck tons − % growth in 484+493 jobs
 Answer chart: one ranked horizontal bar of the Gap Index, top 5 highlighted
 in green, with the national gap drawn as a benchmark line.
 
-Data flow (course rule: live database only, no CSV exports):
+Data flow (production architecture: live cloud MySQL queries, no static CSV exports):
   1. Connect to Aiven MySQL with SQLAlchemy engine (TLS encrypted).
   2. Query fact_faf, fact_qcew, xwalk_region_county, and dim_faf_region
      directly into Pandas via pd.read_sql().

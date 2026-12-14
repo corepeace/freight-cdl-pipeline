@@ -193,7 +193,7 @@ repository because each is larger than GitHub's 100 MB per-file limit. The
 archived combined extract is retained because it is smaller; it is not an
 input to the current loader.
 
-## How QCEW fits the semester project
+## How QCEW fits the platform architecture
 
 QCEW provides the **labor-side measures**—employment and wages in trucking and
 warehousing. The FAF workflow provides the **freight-activity measures**.
