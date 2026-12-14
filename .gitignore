@@ -75,8 +75,11 @@ docs/_build/
 .pybuilder/
 target/
 
-# Jupyter Notebook
+# Jupyter / Editor local scratch
 .ipynb_checkpoints
+.virtual_documents/
+.kilo/
+anaconda_projects/
 
 # IPython
 profile_default/
