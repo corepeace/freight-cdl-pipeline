@@ -35,7 +35,7 @@ flowchart LR
 
     subgraph DB["3 · LOAD INTO AIVEN"]
         SCHEMA["schema_mysql.sql<br/>run in Workbench first"]
-        ENV[("aiven_config.env<br/>private credentials")]
+        ENV[("db_config.env<br/>private credentials")]
         LOADER["load_qcew_normalized.py"]
         MYSQL[("Aiven MySQL")]
     end
@@ -109,7 +109,7 @@ and the [BLS industry title table](https://data.bls.gov/cew/doc/titles/industry/
 
 ### `load_qcew_normalized.py` — load the prepared CSVs
 
-This script reads `aiven_config.env` and appends the three generated CSVs to
+This script reads `db_config.env` and appends the three generated CSVs to
 the corresponding Aiven tables, in foreign-key order:
 
 ```text
@@ -161,7 +161,7 @@ loading, if the required tables have not already been created.
 
 ### 3. Load into Aiven (only when intended)
 
-Make sure `aiven_config.env` is in this folder and contains `DB_HOST`,
+Make sure `db_config.env` is in this folder and contains `DB_HOST`,
 `DB_USER`, `DB_PASSWORD`, `DB_PORT`, and `DB_NAME`. Keep it private. Then run:
 
 ```powershell
@@ -176,7 +176,7 @@ Make sure `aiven_config.env` is in this folder and contains `DB_HOST`,
 | `clean_qcew.py` | Active BLS downloader and CSV-preparation script. |
 | `load_qcew_normalized.py` | Loads the three prepared QCEW CSVs into Aiven. |
 | `schema_mysql.sql` | Creates the normalized project schema, including QCEW, FAF, and crosswalk tables. |
-| `aiven_config.env` | Private Aiven connection settings. Do not share or commit. |
+| `db_config.env` | Private Aiven connection settings. Do not share or commit. |
 | `fact_qcew_2018_2023.csv` | QCEW fact data: one row per county, ownership, industry, and year. |
 | `dim_county.csv` | County FIPS codes and county/state names. |
 | `dim_naics.csv` | NAICS codes and industry titles. |
@@ -211,7 +211,7 @@ comparisons or calculating a Gap Index. The schema defines an
 The active loader reads only:
 
 ```text
-aiven_config.env
+db_config.env
 dim_naics.csv
 dim_county.csv
 fact_qcew_2018_2023.csv

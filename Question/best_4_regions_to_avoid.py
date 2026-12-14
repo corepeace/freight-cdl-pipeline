@@ -172,9 +172,9 @@ print(top15["entry_class"].value_counts().to_string())
 # 2. THE ANSWER CHART (pandas + matplotlib dumbbell)
 # ---------------------------------------------------------------------------
 class_colors = {
-    "Avoid / short-term only": "firebrick",
-    "Selective entry": "orange",
-    "Prioritize": "seagreen",
+    "Avoid / short-term only": "#C0392B",
+    "Selective entry": "#1B7837",
+    "Prioritize": "#1B7837",
 }
 line_colors = top15["entry_class"].map(class_colors)
 

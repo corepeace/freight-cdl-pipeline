@@ -13,7 +13,7 @@ Data flow:
   3. Build the index table in pandas and plot it.
 
 Credentials are read from DATABASE_URL, or from the git-ignored
-CrossWalk/aiven_config.env (DB_USER, DB_PASSWORD, DB_HOST, DB_PORT,
+CrossWalk/db_config.env (DB_USER, DB_PASSWORD, DB_HOST, DB_PORT,
 DB_NAME). Optional: set MYSQL_SSL_CA to Aiven's ca.pem to verify the
 server certificate.
 

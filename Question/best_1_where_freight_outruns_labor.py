@@ -121,6 +121,11 @@ coverage = (
 # Merge freight and labor panels by zone and year
 panel = freight.merge(labor, on=["faf_zone", "year"], how="left")
 
+# --- NATIONAL BENCHMARK (SAME CUT-OFF USED IN Q0 AND Q4) ---
+us = panel.groupby("year")[["tons_k", "emp_total"]].sum()
+us_growth = (us.loc[2023] / us.loc[2018] - 1) * 100
+us_gap = us_growth["tons_k"] - us_growth["emp_total"]
+
 # --- COMPUTE 5-YEAR GROWTH RATES & GAP INDEX ---
 regions["faf_zone"] = regions["faf_region_id"].str.zfill(3)
 regions["is_metro"] = regions["faf_region_name"].str.contains(
@@ -149,56 +154,180 @@ metros = gap[gap["is_metro"] & (gap["coverage_pct_2023"] >= 80)].copy()
 
 # Flag regions where freight demand outran labor supply (Gap Index > 0)
 metros["freight_outruns_labor"] = metros["gap_index"] > 0
+metros["is_shortlist"] = metros["is_top15"] & (metros["gap_index"] >= us_gap)
 
 print("=== TABLE: METROS WHERE FREIGHT GREW FASTER THAN LABOR (GAP > 0) ===")
-print(metros[metros["freight_outruns_labor"]]
-      .sort_values("gap_index", ascending=False)
-      [["faf_name",
-        "tons_2023_rank_metro",
-        "tons_growth_pct",
-        "emp_growth_pct",
-        "gap_index"]]
-      .round(1).to_string(index=False))
+above_parity = metros[metros["freight_outruns_labor"]].sort_values(
+    "gap_index", ascending=False
+).copy()
+above_parity["driver"] = above_parity["tons_growth_pct"].apply(
+    lambda t: "Freight grew (>0%)" if t > 0 else "Both shrank (jobs fell faster)"
+)
 print(
-    f"\n{metros['freight_outruns_labor'].sum()} of {len(metros)} metros; "
-    f"top-15 metros among them: "
+    above_parity[
+        [
+            "faf_name",
+            "tons_2023_rank_metro",
+            "tons_k_2023",
+            "tons_growth_pct",
+            "emp_growth_pct",
+            "gap_index",
+            "driver",
+        ]
+    ].round(1).to_string(index=False)
+)
+pos_freight = (above_parity["tons_growth_pct"] > 0).sum()
+print(
+    f"\n{len(above_parity)} of {len(metros)} metros sit above parity "
+    f"({pos_freight} with positive freight growth, "
+    f"{len(above_parity) - pos_freight} where both shrank); "
+    f"top-15 metros above parity: "
     f"{metros.loc[metros['freight_outruns_labor'], 'is_top15'].sum()}"
 )
 
 # ---------------------------------------------------------------------------
-# 2. THE ANSWER CHART (pandas .plot)
+# 2. THE ANSWER CHART (UNIFIED DECISION-TIER COLORS + 0% CROSSHAIRS)
 # ---------------------------------------------------------------------------
-metros["color"] = "lightgray"
-metros.loc[metros["is_top15"], "color"] = "crimson"
-metros.loc[metros["freight_outruns_labor"], "color"] = "seagreen"
+# Consistent visual language across the project:
+#   Green = Top-5 Shortlist (top-15 hubs closest to 45° parity, above U.S. gap)
+#   Red   = Top-15 Oversupplied / Avoid long-term (below U.S. gap benchmark)
+#   Blue  = Small/specialized hubs above 45° parity (not Top-15 scale)
+#   Gray  = Other non-Top-15 metros below parity
+from matplotlib.lines import Line2D
 
-ax = metros.plot.scatter(
-    x="emp_growth_pct",
-    y="tons_growth_pct",
-    c=metros["color"],
-    s=metros["tons_k_2023"] / 800 + 15,
-    alpha=0.8,
-    edgecolor="black",
-    figsize=(10, 6.5),
-)
-lo, hi = -30, metros["emp_growth_pct"].max() + 5
-ax.plot([lo, hi], [lo, hi], "k--", linewidth=1)
-ax.fill_between([lo, hi], [lo, hi], 40, color="seagreen", alpha=0.07)
-ax.set_xlim(lo, hi)
-ax.set_ylim(-20, 25)
-labels = metros[metros["is_top15"] | metros["freight_outruns_labor"]]
-for _, row in labels.iterrows():
-    ax.annotate(
-        row["faf_label"],
-        (row["emp_growth_pct"], row["tons_growth_pct"]),
-        fontsize=7,
-        xytext=(4, 3),
-        textcoords="offset points",
+tier_colors = {
+    "shortlist": "#1B7837",
+    "avoid_top15": "#C0392B",
+    "above_parity_small": "#2563EB",
+    "other": "#D1D5DB",
+}
+
+
+def _assign_tier(row):
+    if row["is_shortlist"]:
+        return "shortlist"
+    if row["is_top15"]:
+        return "avoid_top15"
+    if row["freight_outruns_labor"]:
+        return "above_parity_small"
+    return "other"
+
+
+metros["tier"] = metros.apply(_assign_tier, axis=1)
+metros["color"] = metros["tier"].map(tier_colors)
+
+fig, ax = plt.subplots(figsize=(11.5, 7))
+
+# Draw background first so highlighted tiers sit cleanly on top
+for tier_key, alpha_val, z_val in [
+    ("other", 0.55, 2),
+    ("above_parity_small", 0.85, 3),
+    ("avoid_top15", 0.85, 4),
+    ("shortlist", 0.95, 5),
+]:
+    sub = metros[metros["tier"] == tier_key]
+    ax.scatter(
+        sub["emp_growth_pct"],
+        sub["tons_growth_pct"],
+        c=sub["color"],
+        s=sub["tons_k_2023"] / 800 + 18,
+        alpha=alpha_val,
+        edgecolor="black",
+        linewidth=0.8,
+        zorder=z_val,
     )
-ax.text(0.02, 0.97, "Above the line = freight outruns labor (green)\n"
-        "Red = top 15 by tonnage   |   bubble size = 2023 tons",
-        transform=ax.transAxes, va="top", fontsize=9)
-ax.set_title("Freight Outran Labor in Only a Few Small Metros, 2018–2023")
+
+lo, hi = -30, metros["emp_growth_pct"].max() + 8
+ax.plot([lo, hi], [lo, hi], "k--", linewidth=1.1, zorder=1)
+ax.fill_between([lo, hi], [lo, hi], 40, color="#2563EB", alpha=0.05, zorder=0)
+ax.axhline(0, color="#64748B", linestyle=":", linewidth=0.9, zorder=1)
+ax.axvline(0, color="#64748B", linestyle=":", linewidth=0.9, zorder=1)
+ax.set_xlim(lo, hi)
+ax.set_ylim(-15, 22)
+
+# Clean, collision-avoiding label offsets for executive readability
+CUSTOM_OFFSETS = {
+    "Dallas-Fort Worth TX-OK (TX Part)": (-18, 30),
+    "Houston TX": (12, 10),
+    "Atlanta GA": (10, -8),
+    "Miami FL": (10, 4),
+    "Austin TX": (-8, 12),
+    "San Antonio TX": (10, 4),
+    "Detroit MI": (10, -2),
+    "Los Angeles CA": (16, 10),
+    "San Francisco CA": (16, -12),
+    "Seattle WA": (10, -4),
+    "Minneapolis-St. Paul MN-WI (MN Part)": (-48, 16),
+    "Boston MA-RI-NH-CT (MA Part)": (-10, -40),
+    "New York NY-NJ-CT-PA (NY Part)": (-132, -8),
+    "Chicago IL-IN-WI (IL Part)": (14, -20),
+    "New York NY-NJ-CT-PA (NJ Part)": (16, 12),
+    "Corpus Christi TX": (7, 2),
+    "Boston MA-RI-NH-CT (RI Part)": (7, 3),
+    "Beaumont TX": (7, 4),
+    "Salt Lake City UT": (-95, -2),
+    "Lake Charles-Jennings LA": (7, -6),
+}
+SHORT_LABELS = {
+    "Dallas-Fort Worth TX-OK (TX Part)": "Dallas–Fort Worth",
+    "Minneapolis-St. Paul MN-WI (MN Part)": "★ Minneapolis–St. Paul",
+    "Boston MA-RI-NH-CT (MA Part)": "★ Boston (MA)",
+    "New York NY-NJ-CT-PA (NY Part)": "★ New York (NY)",
+    "Chicago IL-IN-WI (IL Part)": "★ Chicago (IL)",
+    "New York NY-NJ-CT-PA (NJ Part)": "★ New York (NJ)",
+    "Boston MA-RI-NH-CT (RI Part)": "Boston (RI Part)",
+}
+
+labels_df = metros[
+    metros["is_top15"]
+    | metros["faf_name"].isin(
+        ["Corpus Christi TX", "Boston MA-RI-NH-CT (RI Part)",
+         "Beaumont TX", "Salt Lake City UT", "Lake Charles-Jennings LA"]
+    )
+]
+for _, row in labels_df.iterrows():
+    lbl = SHORT_LABELS.get(row["faf_name"], row["faf_name"])
+    dx, dy = CUSTOM_OFFSETS.get(row["faf_name"], (6, 4))
+    weight = "bold" if row["is_shortlist"] else "normal"
+    ax.annotate(
+        lbl,
+        (row["emp_growth_pct"], row["tons_growth_pct"]),
+        fontsize=7.5,
+        fontweight=weight,
+        xytext=(dx, dy),
+        textcoords="offset points",
+        arrowprops={"arrowstyle": "-", "color": "#94A3B8", "lw": 0.6}
+        if abs(dx) > 15 or abs(dy) > 11
+        else None,
+    )
+
+legend_handles = [
+    Line2D([0], [0], marker="o", color="w", label="Top-5 Shortlist (tightest Top-15 hubs)",
+           markerfacecolor="#1B7837", markeredgecolor="black", markersize=9),
+    Line2D([0], [0], marker="o", color="w", label="Top-15 Below Benchmark (oversupply risk)",
+           markerfacecolor="#C0392B", markeredgecolor="black", markersize=9),
+    Line2D([0], [0], marker="o", color="w", label="Small / Specialized Above Parity (non-Top-15)",
+           markerfacecolor="#2563EB", markeredgecolor="black", markersize=7),
+    Line2D([0], [0], marker="o", color="w", label="Other U.S. Metros",
+           markerfacecolor="#D1D5DB", markeredgecolor="black", markersize=6),
+    Line2D([0], [0], color="black", linestyle="--", linewidth=1.1,
+           label="45° Parity (freight growth = job growth)"),
+]
+ax.legend(handles=legend_handles, loc="upper right", fontsize=8, frameon=True)
+ax.text(
+    0.015, 0.97,
+    "Above 45° line = freight outran labor\n"
+    "Note: 6 of 9 blue dots had negative freight growth\n"
+    "(jobs simply fell faster); dotted lines = 0% growth.\n"
+    "Bubble size = 2023 inbound truck tons.",
+    transform=ax.transAxes, va="top", fontsize=8,
+    bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "alpha": 0.85, "edgecolor": "#CBD5E1"},
+)
+ax.set_title(
+    "Every Top-15 Freight Hub Added Capacity Faster Than Cargo, 2018–2023\n"
+    "(Top-5 shortlist in green are closest to parity; small above-parity hubs lack flagship scale)",
+    fontsize=11.5, fontweight="bold",
+)
 ax.set_xlabel("Trucking + warehousing job growth (%)")
 ax.set_ylabel("Inbound truck tonnage growth (%)")
 plt.tight_layout()

@@ -181,6 +181,8 @@ cython_debug/
 .cursorindexingignore
 # Database Credentials
 .env
+**/db_config.env
+**/azure_config.env
 **/aiven_config.env
 
 # Large Data Files

@@ -19,41 +19,51 @@ as this script (same pattern as load_qcew_normalized.py):
 import os
 import ssl
 import pandas as pd
-from sqlalchemy import create_engine, text
+from sqlalchemy import URL, create_engine, text
 from dotenv import load_dotenv
 
-CONFIG_FILE = os.path.join(
-    os.path.dirname(
-        os.path.abspath(__file__)),
-    "aiven_config.env")
-if not os.path.exists(CONFIG_FILE):
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(HERE)
+CONFIG_CANDIDATES = (
+    os.path.join(HERE, "db_config.env"),
+    os.path.join(HERE, "aiven_config.env"),
+    os.path.join(PROJECT_ROOT, "CrossWalk", "db_config.env"),
+    os.path.join(PROJECT_ROOT, "CrossWalk", "aiven_config.env"),
+)
+CONFIG_FILE = next((p for p in CONFIG_CANDIDATES if os.path.exists(p)), None)
+if CONFIG_FILE is None:
     raise FileNotFoundError(
-        f"Could not find {CONFIG_FILE}\n"
-        f"Create a file named 'aiven_config.env' in the same folder as this "
-        f"script, with DB_HOST, DB_USER, DB_PASSWORD, DB_PORT, DB_NAME on "
-        f"separate lines."
+        f"Could not find db_config.env in {HERE} or CrossWalk/\n"
+        f"Create a file named 'db_config.env' with DB_HOST, DB_USER, "
+        f"DB_PASSWORD, DB_PORT, DB_NAME on separate lines."
     )
 load_dotenv(CONFIG_FILE)
 
 DB_HOST = os.environ["DB_HOST"]
 DB_USER = os.environ["DB_USER"]
 DB_PASSWORD = os.environ["DB_PASSWORD"]
-DB_PORT = os.environ.get("DB_PORT", "3306")
+DB_PORT = int(os.environ.get("DB_PORT", "3306"))
 DB_NAME = os.environ.get("DB_NAME", "defaultdb")
 
-# Same SSL fix as load_qcew_normalized.py -- Aiven requires encryption
+# Same SSL fix as load_qcew_normalized.py -- cloud MySQL requires encryption
 # but its CA chain isn't in Python's default trust store.
 ssl_context = ssl.create_default_context()
 ssl_context.check_hostname = False
 ssl_context.verify_mode = ssl.CERT_NONE
 
+url = URL.create(
+    drivername="mysql+pymysql",
+    username=DB_USER,
+    password=DB_PASSWORD,
+    host=DB_HOST,
+    port=DB_PORT,
+    database=DB_NAME,
+)
 engine = create_engine(
-    f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}",
+    url,
     connect_args={"ssl": ssl_context},
     pool_pre_ping=True,
 )
-
-HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def load_table(csv_name, table_name, dtype_overrides=None):

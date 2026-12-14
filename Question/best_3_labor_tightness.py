@@ -141,6 +141,7 @@ gap["gap_index"] = ((end["tons_k"] / start["tons_k"] - 1) * 100
                     - (end["emp_total"] / start["emp_total"] - 1) * 100)
 gap["avg_pay_2018"] = start["avg_annual_pay"]
 gap["avg_pay_2023"] = end["avg_annual_pay"]
+gap["tons_per_worker_2018"] = start["tons_per_worker"]
 gap["tons_per_worker_2023"] = end["tons_per_worker"]
 gap["tons_per_worker_change_pct"] = (
     end["tons_per_worker"] / start["tons_per_worker"] - 1) * 100
@@ -193,6 +194,7 @@ print(
         [
             "faf_name",
             "shortlist",
+            "tons_per_worker_2018",
             "tons_per_worker_2023",
             "tons_per_worker_change_pct",
             "real_pay_growth_pct",
@@ -208,23 +210,32 @@ print(
 # ---------------------------------------------------------------------------
 # 2. THE ANSWER CHART (pandas .plot)
 # ---------------------------------------------------------------------------
-colors = top15["tight"].map({True: "crimson", False: "steelblue"})
+# Use green for structurally tight shortlist markets and slate blue for loose
+# markets, keeping crimson/red reserved strictly for "Avoid" risk charts.
+colors = top15.apply(
+    lambda r: "#1B7837" if r["shortlist"] else ("#D97706" if r["tight"] else "#475569"),
+    axis=1,
+)
 ax = top15.plot.scatter(
     x="tons_per_worker_change_pct",
     y="real_pay_growth_pct",
     c=colors,
     s=top15["shortlist"].map({True: 160, False: 70}),
     edgecolor="black",
-    figsize=(10, 6.5),
+    figsize=(10.5, 6.5),
 )
 ax.axvline(us_tpw_chg, color="gray", linestyle="--")
 ax.axhline(us_pay_real, color="gray", linestyle="--")
+ax.set_xlim(top15["tons_per_worker_change_pct"].min() - 4, 14)
+ax.set_ylim(-12.2, top15["real_pay_growth_pct"].max() + 1.2)
 for _, row in top15.iterrows():
+    dx, dy = (-150, 5) if row["faf_label"].startswith("Dallas") else (5, 3)
     ax.annotate(
         row["faf_label"] + (" ★" if row["shortlist"] else ""),
         (row["tons_per_worker_change_pct"], row["real_pay_growth_pct"]),
         fontsize=8,
-        xytext=(5, 3),
+        fontweight="bold" if row["shortlist"] else "normal",
+        xytext=(dx, dy),
         textcoords="offset points",
     )
 ax.text(
@@ -236,19 +247,20 @@ ax.text(
     transform=ax.transAxes,
     ha="right",
     va="top",
-    color="crimson",
+    color="#1B7837",
+    fontweight="bold",
     fontsize=9,
 )
 ax.text(
     0.02,
-    0.03,
-    "LOOSE LABOR",
+    0.02,
+    "LOOSE LABOR (oversupplied)",
     transform=ax.transAxes,
-    color="steelblue",
+    color="#475569",
     fontsize=9)
 ax.set_title(
     "Where Logistics Labor Is Tight, 2018–2023 "
-    "(dashed lines = U.S.; ★ = shortlist)"
+    "(dashed lines = U.S.; green ★ = Top-5 shortlist)"
 )
 ax.set_xlabel("Change in inbound truck tons per logistics job (%)")
 ax.set_ylabel("Real average pay growth (%)")

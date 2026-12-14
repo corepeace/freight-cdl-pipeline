@@ -1,12 +1,8 @@
-# Freight + labor analysis pipeline
+# U.S. Distribution Center Siting & Freight–Labor Gap Pipeline
 
-This repository contains a reproducible analytics pipeline for connecting
-regional freight activity with labor-market conditions in trucking and
-warehousing. It integrates freight-flow and employment data, standardizes
-them across time, and maps county-level labor measures to freight regions.
-The resulting data can help analysts identify geographic and industry gaps
-between freight demand and workforce capacity to inform operational planning,
-workforce investment, and regional strategy.
+> **Executive Summary:** Between 2018 and 2023, U.S. trucking and warehousing jobs grew **+28.3%** (warehousing **+67%**) while inbound truck tonnage slipped **−1.5%**. Using a live cloud relational database (Aiven MySQL 8.0) joining **BTS FAF5** freight flows and **BLS QCEW** county labor records, this pipeline quantifies where capacity outran cargo—identifying **Minneapolis–St. Paul, Northern New Jersey, Boston, and Chicago** as disciplined DC expansion priorities while flagging oversupplied Sunbelt corridors for short-term leases only.
+
+Start with the executive narrative and industry due-diligence FAQ in [**`INDUSTRY_BRIEF.md`**](./INDUSTRY_BRIEF.md), or explore the analytical storyline in [**`Question/README.md`**](./Question/README.md).
 
 ## Learning the project scripts
 
@@ -130,7 +126,7 @@ python Question\question_5_trucking_sites_VS_jobs.py
 
 ## Safe handling and data availability
 
-- Local database credential files (`aiven_config.env`) are excluded. Never
+- Local database credential files (`db_config.env` / `aiven_config.env`) are excluded. Never
   commit passwords, tokens, or other secrets.
 - Large raw QCEW and FAF extracts are excluded from Git because some exceed
   GitHub's 100 MB per-file limit. Keep the raw files locally when running the

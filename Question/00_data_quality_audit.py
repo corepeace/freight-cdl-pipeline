@@ -13,7 +13,7 @@ Meets ANLY 615 Data Wrangling Standards:
   - Feature Engineering & Transformations: pd.merge(), np.select(), aggregations
   - Diagnostic Visualizations: Heatmaps, distribution histograms, and coverage benchmarks
 
-Credentials are read from DATABASE_URL, or from CrossWalk/aiven_config.env.
+Credentials are read from DATABASE_URL, or from CrossWalk/db_config.env.
 
 Run from the freight-cdl-pipeline folder:
   py Question\\00_data_quality_audit.py

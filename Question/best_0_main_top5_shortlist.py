@@ -189,10 +189,10 @@ gap["is_metro"] = metro_by_zone.reindex(gap.index).fillna(False)
 
 # Filter for the 15 largest U.S. metropolitan freight markets by 2023 inbound tonnage,
 # then rank them by Freight-Labor Gap Index to isolate the top opportunity markets.
-top15 = (gap[gap["is_metro"]]
-         .sort_values("tons_k_2023", ascending=False)
-         .head(15)
-         .sort_values("gap_index", ascending=False))
+metro_gap = gap[gap["is_metro"]].sort_values("tons_k_2023", ascending=False)
+total_metro_tons = metro_gap["tons_k_2023"].sum()
+
+top15 = metro_gap.head(15).sort_values("gap_index", ascending=False)
 top15 = top15.set_index("faf_name")
 
 # Create a boolean flag for the Top 5 shortlisted markets
@@ -213,11 +213,27 @@ print(
 )
 print(f"\nNational gap: {national_gap:.1f} points")
 
+# Cutoff sensitivity check (Top 10 vs. Top 15 vs. Top 20) to justify the N=15 boundary
+print("\n=== SENSITIVITY CHECK: METRO TONNAGE CUTOFF (TOP 10 vs. TOP 15 vs. TOP 20) ===")
+for n in (10, 15, 20):
+    subset = metro_gap.head(n)
+    share_pct = subset["tons_k_2023"].sum() / total_metro_tons * 100
+    min_tons_m = subset["tons_k_2023"].min() / 1000
+    leaders = subset.sort_values("gap_index", ascending=False).head(5)
+    leader_str = ", ".join(
+        f"{r['faf_name']} ({r['gap_index']:+.1f})"
+        for _, r in leaders.iterrows()
+    )
+    print(
+        f"Top {n:2d}: {share_pct:4.1f}% of U.S. metro truck tons "
+        f"(min {min_tons_m:5.1f}M tons) | Top 5 by Gap: {leader_str}"
+    )
+
 # ---------------------------------------------------------------------------
 # 6. STRATEGIC VISUALIZATION: RANKED HORIZONTAL BAR PLOT
 # ---------------------------------------------------------------------------
-# Highlight the Top 5 shortlist in green ('seagreen') and other metros in gray ('lightgray')
-colors = top15["shortlist"].map({True: "seagreen", False: "lightgray"})
+# Highlight the Top 5 shortlist in green ('#1B7837') and other metros in gray ('#D1D5DB')
+colors = top15["shortlist"].map({True: "#1B7837", False: "#D1D5DB"})
 
 # Plot horizontal bars
 ax = top15["gap_index"].plot.barh(

@@ -40,11 +40,12 @@ flowchart TD
 ---
 
 ### 2. Main Question: `best_0_main_top5_shortlist.py`
-* **Business Question:** *Among the 15 largest U.S. freight metros by 2023 inbound truck tons, which 5 have the highest Freight–Labor Gap Index?*
+* **Business Question:** *Among the 15 largest U.S. freight metros by 2023 inbound truck tons (capturing 47.3% of U.S. metro truck tonnage), which 5 have the highest Freight–Labor Gap Index?*
 * **Metric:**
   $$\text{Gap Index} = \Delta \text{Inbound Truck Tons}_{\%} (2018 \rightarrow 2023) - \Delta \text{Logistics Jobs}_{\%} (2018 \rightarrow 2023)$$
   Where logistics jobs include NAICS 484 (Trucking) + NAICS 493 (Warehousing).
-* **Visualization:** Ranked horizontal bar chart displaying the Gap Index across the top 15 freight markets. The top 5 opportunity markets are highlighted in green, with the national benchmark gap line displayed for comparison.
+* **Cutoff Sensitivity:** Prints a Top 10 (36.7% of metro tons; drops #14 Boston) vs. Top 15 (47.3%, all $\ge 122.7\text{M}$ tons) vs. Top 20 (55.1%; adds #19 Columbus, OH at −6.9) comparison.
+* **Visualization:** Ranked horizontal bar chart displaying the Gap Index across the top 15 freight markets. The top 5 opportunity markets are highlighted in green (`#1B7837`), with the national benchmark gap line (−29.8 pts) displayed for comparison.
 * **Output:** `best_0_main_top5_shortlist.png`.
 
 ---
@@ -52,9 +53,10 @@ flowchart TD
 ### 3. Question 1: `best_1_where_freight_outruns_labor.py`
 * **Business Question:** *Across all U.S. metropolitan freight regions, where is freight volume growth outpacing the growth of local logistics labor?*
 * **Methodology:**
-  * Computes 2018–2023 percentage growth in inbound truck tonnage ($y$-axis) and logistics employment ($x$-axis) for every metropolitan FAF zone.
-  * Plots a **45-degree dashed parity line** ($y = x$).
-* **Interpretation:** Regions plotted above the 45-degree line represent markets where freight demand expanded faster than local labor supply, indicating potential logistics workforce bottlenecks.
+  * Computes 2018–2023 percentage growth in inbound truck tonnage ($y$-axis) and logistics employment ($x$-axis) for every metropolitan FAF zone with $\ge 80\%$ establishment coverage.
+  * Plots a **45-degree dashed parity line** ($y = x$) plus `0%` growth crosshairs so positive-freight growth hubs are clearly separated from contracting-freight hubs where jobs simply fell faster.
+  * Aligns bubble colors with the project's decision tiers: **Green** = Top-5 Shortlist, **Red** = Top-15 below national benchmark (oversupply risk), **Blue** = small/specialized above-parity hubs (non-Top-15 scale), **Gray** = other U.S. metros. Bubble area encodes 2023 inbound truck tonnage.
+* **Interpretation:** None of the Top-15 major metros sit above parity; the Top-5 green hubs sit closest to parity, while the 9 blue hubs above parity are smaller corridors (6 of which had negative freight growth).
 * **Output:** `best_1_where_freight_outruns_labor.png`.
 
 ---
@@ -73,12 +75,13 @@ flowchart TD
 ---
 
 ### 5. Question 3: `best_3_labor_tightness.py`
-* **Business Question:** *Where is the logistics labor market structurally tightest?*
+* **Business Question:** *Where is the logistics labor market structurally tightest—and were low-growth shortlist markets tight rather than already oversupplied in 2018?*
 * **Methodology:**
-  * Measures two independent economic pressure signals:
+  * Reports both 2018 baseline and 2023 workload levels (`tons_per_worker_2018`, `tons_per_worker_2023`) alongside two growth pressure signals:
     1. **Workload Strain ($x$-axis):** Percentage change in inbound truck tons per logistics worker ($\Delta \text{Tons / Worker}$).
     2. **Wage Pressure ($y$-axis):** Real, inflation-adjusted percentage growth in average annual pay, deflated using the BLS Consumer Price Index (CPI-U: 251.107 in 2018 $\rightarrow$ 304.702 in 2023).
-* **Interpretation:** The **top-right quadrant** identifies markets where workers are handling heavier freight loads while employers are simultaneously bidding up real wages—the textbook definition of a tight labor market.
+  * Uses green (`#1B7837`) for Top-5 shortlist markets (avoiding red so tight labor is never confused with "avoid") and slate (`#475569`) for loose markets.
+* **Interpretation:** The **top-right quadrant** identifies markets where workers are handling heavier freight loads while employers are simultaneously bidding up real wages—confirming true structural tightness rather than pre-existing 2018 slack.
 * **Output:** `best_3_labor_tightness.png`.
 
 ---
@@ -87,9 +90,9 @@ flowchart TD
 * **Business Question:** *Which freight regions display a negative gap and represent potential investment risks or labor oversupply?*
 * **Methodology:**
   * Because national freight volume dropped slightly over this period while logistics hiring expanded, all top 15 metros had negative Gap Index values.
-  * Classifies markets against the U.S. national gap benchmark:
-    * **Avoid / Short-Term Only:** Regions with a gap worse than the national benchmark (freight contracted significantly while jobs expanded).
-    * **Selective Entry:** Regions with a negative gap that still outperformed the national benchmark.
+  * Classifies markets against the U.S. national gap benchmark using the unified color standard:
+    * **Avoid / Short-Term Only (Red):** Regions with a gap worse than the national benchmark (freight contracted or stayed flat while jobs surged).
+    * **Selective Entry (Green):** Regions with a negative gap that still outperformed the national benchmark.
 * **Visualization:** Dumbbell plot showing 2018–2023 freight growth vs. job growth for each metro, sorted by gap severity.
 * **Output:** `best_4_regions_to_avoid.png`.
 
@@ -129,7 +132,7 @@ python .\Question\question_tons_to_wages.py
 ```
 
 > [!IMPORTANT]
-> **Live Relational Database Requirement:** Per course policy, every question script programmatically connects to the Aiven MySQL database via SQLAlchemy (`db_conn.py`) and queries tables directly via `pd.read_sql()`. Manual or static CSV exports are eliminated. Database credentials must be present in `CrossWalk/aiven_config.env` or the `DATABASE_URL` environment variable.
+> **Live Relational Database Requirement:** Per course policy, every question script programmatically connects to the cloud MySQL database (Azure / Aiven) via SQLAlchemy (`db_conn.py`) and queries tables directly via `pd.read_sql()`. Manual or static CSV exports are eliminated. Database credentials must be present in `CrossWalk/db_config.env` (or `CrossWalk/aiven_config.env`) or the `DATABASE_URL` environment variable.
 
 ---
 

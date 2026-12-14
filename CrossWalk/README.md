@@ -155,7 +155,7 @@ the county crosswalk.
 
 The loader expects the existing `xwalk_region_county` table from
 `QCEW/schema_mysql.sql`, plus already-loaded `dim_county` and
-`dim_faf_region` dimension tables. It reads `aiven_config.env` from this
+`dim_faf_region` dimension tables. It reads `db_config.env` from this
 folder with `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`.
 Keep that credential file private; it is excluded from Git.
 

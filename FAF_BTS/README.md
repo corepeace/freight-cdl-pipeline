@@ -64,7 +64,7 @@ flowchart LR
     end
 
     subgraph LOAD["3 · OPTIONAL DATABASE LOAD"]
-        ENV[("aiven_config.env")]
+        ENV[("db_config.env")]
         LOADER["load_faf_normalized.py"]
         DB[("Aiven MySQL")]
     end
@@ -147,7 +147,7 @@ next inspection run.
    `fact_faf_truck_2018_2023.csv`.
 2. If the database schema needs preparing, run `fix_faf_schema.sql` in MySQL
    Workbench first.
-3. Ensure `aiven_config.env` is in this folder and contains `DB_HOST`,
+3. Ensure `db_config.env` is in this folder and contains `DB_HOST`,
    `DB_USER`, `DB_PASSWORD`, `DB_PORT`, and `DB_NAME`.
 4. Run the loader:
 
@@ -157,7 +157,7 @@ next inspection run.
 
 > [!CAUTION]
 > `fix_faf_schema.sql` drops and recreates `fact_faf`. Do not run it if that
-> table contains data you need to keep. Keep `aiven_config.env` private; never
+> table contains data you need to keep. Keep `db_config.env` private; never
 > share it or commit it to source control.
 
 ## File guide
@@ -175,7 +175,7 @@ next inspection run.
 | `inspect_faf_full_output.txt` | Most recent inspection report. |
 | `fix_faf_schema.sql` | MySQL table setup; drops and recreates `fact_faf`. |
 | `load_faf_normalized.py` | Loads generated CSVs into Aiven. |
-| `aiven_config.env` | Private Aiven connection settings. |
+| `db_config.env` | Private Aiven connection settings. |
 
 ## Python packages
 

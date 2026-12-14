@@ -66,8 +66,18 @@ DB_VAR_NAMES = ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"]
 
 
 def build_engine():
-    config_file = SCRIPT_DIR / "aiven_config.env"
-    if not config_file.exists():
+    config_file = next(
+        (
+            p
+            for p in (
+                SCRIPT_DIR / "db_config.env",
+                SCRIPT_DIR / "aiven_config.env",
+            )
+            if p.exists()
+        ),
+        None,
+    )
+    if config_file is None:
         # load_dotenv() silently does nothing if the file is missing --
         # without this check, the script would fall through to whatever
         # DB_* values happen to already be sitting in the shell environment
@@ -75,8 +85,8 @@ def build_engine():
         # clearly. Matches the explicit check load_faf_normalized.py does
         # before calling load_dotenv().
         raise FileNotFoundError(
-            f"Could not find {config_file}\n"
-            "Create a file named 'aiven_config.env' in the same folder as "
+            f"Could not find {SCRIPT_DIR / 'db_config.env'} (or aiven_config.env)\n"
+            "Create a file named 'db_config.env' in the same folder as "
             "this script, with DB_HOST, DB_USER, DB_PASSWORD, DB_PORT, "
             "DB_NAME on separate lines."
         )

@@ -13,12 +13,12 @@ production use.
 ## Scope
 
 This repo contains data pipeline code, SQL schema/loaders, and
-analysis scripts connecting to an Aiven-hosted MySQL instance. It is
+analysis scripts connecting to a cloud-hosted MySQL instance (Azure / Aiven). It is
 private to the project team and is not a public-facing application.
 Sensitive items (DB credentials, connection strings) are kept out of
 version control via `.gitignore` and loaded from a local
-`aiven_config.env` file — never commit credentials, `.env` files, or
-Aiven connection details to this repository.
+`db_config.env` (or legacy `aiven_config.env`) file — never commit credentials, `.env` files, or
+connection details to this repository.
 
 ## Reporting a Vulnerability or Data Issue
 
@@ -32,8 +32,8 @@ FK/coverage pre-flight checks):
    - Habib Chowdhury (Project Coordinator)
    - Jesus Castro (Database Lead)
    - James Sheppard (Visualization & Presentation Lead)
-3. If credentials were exposed, rotate the affected Aiven
-   credentials immediately and update `aiven_config.env` locally —
+3. If credentials were exposed, rotate the affected database
+   credentials immediately and update `db_config.env` locally —
    do not push the old or new credentials to the repo.
 
 We'll acknowledge reports within 48 hours and aim to resolve
