@@ -1,128 +1,72 @@
-# U.S. Distribution Center Siting & Freight–Labor Decision Intelligence Platform
+# Warehouse Site Check — Freight Demand, Labor Capacity & Carrier Intelligence (2018–2025)
 
-> **Executive Summary:** Between 2018 and 2023, U.S. trucking and warehousing jobs grew **+28.3%** (warehousing **+67%**) while inbound truck tonnage slipped **−1.5%**. Powered by a live cloud relational database (**Azure Database for MySQL 8.0** / Aiven-compatible) joining **BTS FAF5** freight flows and **BLS QCEW** county labor records, this decision-intelligence platform quantifies where capacity outran cargo—identifying **Minneapolis–St. Paul, Northern New Jersey, Boston, and Chicago** as disciplined DC expansion priorities while flagging oversupplied Sunbelt corridors for short-term leases only.
+> **Executive Summary:** Between **2018 and 2024**, warehousable U.S. inter-zone freight (truck + rail + intermodal; excluding bulk gravel, coal, crude, and live animals) slipped **−2.4 log pts** while logistics hiring surged, placing the U.S. **Hiring vs. Freight Gap** at **−26.1 log pts**. Powered by a compact **59.32 MB** **Azure Database for MySQL 8.0** star schema combining **BTS FAF5.7.1 (2018–2024)**, **BLS QCEW (2018–2025)**, **BLS CPI-U (2018–2025)**, and **DOT FMCSA Motor Carrier Census**, this platform identifies **Minneapolis–St. Paul, Northern New Jersey, Boston, Columbus OH, New York NY Part, and Chicago** as disciplined DC expansion priorities while tracking micro-carrier fragmentation (**1,174,385** single-truck owner-operators, `52.8%` of active carriers).
 
-Start with the executive narrative and industry due-diligence FAQ in [**`INDUSTRY_BRIEF.md`**](./INDUSTRY_BRIEF.md), launch the interactive simulator in [**`dashboard_app.py`**](./dashboard_app.py), or explore the analytical modules in [**`Question/README.md`**](./Question/README.md).
+Start with [**`INDUSTRY_BRIEF.md`**](./INDUSTRY_BRIEF.md), launch [**`dashboard_app.py`**](./dashboard_app.py) (`.\.venv\Scripts\streamlit.exe run dashboard_app.py`), or inspect the analytical suite in [**`Question/README.md`**](./Question/README.md).
 
 > [!IMPORTANT]
-> **Exploring CDL school opportunities?** Start with
-> [`cdl_school_opportunity_query.sql`](./cdl_school_opportunity_query.sql).
-> It ranks FAF regions using trucking employment and freight activity to
-> highlight areas for further investigation. It is a demand screen—not proof
-> of an unmet training need or a viable school location. CDL school locations
-> and capacity or enrollment data are needed to assess underserved areas.
+> **Exploring CDL training & workforce opportunities?** See
+> [`cdl_school_opportunity_query.sql`](./cdl_school_opportunity_query.sql) and [`Question/06_smaller_carriers.py`](./Question/06_smaller_carriers.py), combining BLS NAICS `611519` trade school counts with live DOT FMCSA active carrier & owner-operator density per county.
 
-## Project data
+## Data Sources & Cloud Footprint
 
-- **FAF** measures freight flows, including truck tonnage and value by
-  destination region and commodity.
-- **QCEW** measures county-level establishments, employment, and wages for
-  private-sector trucking (NAICS 484) and warehousing (NAICS 493).
-- Both prepared datasets cover **2018–2023**. FAF regions and QCEW counties
-  are different geographic units; geographic comparisons require a
-  documented crosswalk or aggregation method.
+- **BTS / FHWA FAF5.7.1 (2018–2024):** Filtered cleanly in Pandas via [`FAF_BTS/build_faf_enterprise.py`](./FAF_BTS/build_faf_enterprise.py) to modes `1` (Truck), `2` (Rail), and `5` (Intermodal/Multiple), preserving domestic+import vs. export staging (`flow_type`) and inter-zone vs. intrazone flags (`is_interzone`). (`fact_faf`: `246,202` rows).
+- **BLS QCEW & CPI-U (2018–2025):** Pulled via official BLS APIs using [`QCEW/build_qcew_enterprise.py`](./QCEW/build_qcew_enterprise.py) covering NAICS `484`, `493`, `493110`, `493120` (refrigerated warehousing), `561320`, and `611519` alongside canonical balanced-panel columns (`is_bal_2024`, `is_bal_2025`) and annual `dim_cpi`.
+- **DOT FMCSA Motor Carrier Census:** County-level active carriers, single-truck owner-operators (`power_units = 1`), drivers, CDL drivers, and 2023–2025 new carrier entrants pulled via SoQL API in [`QCEW/build_fmcsa_county.py`](./QCEW/build_fmcsa_county.py) (`fact_fmcsa_county`: `3,122` counties).
+- **Azure Database for MySQL 8.0 (`59.32 MB` total):** Canonical 10-table star schema in [`FINAL_SUBMISSION/Relational Database Schema & Data Staging/schema_mysql.sql`](./FINAL_SUBMISSION/Relational%20Database%20Schema%20%26%20Data%20Staging/schema_mysql.sql) loaded cleanly via [`load_warehouse.py`](./load_warehouse.py).
 
-## Repository layout
+## Repository Layout
 
 ```text
 freight-cdl-pipeline/
-├── CrossWalk/                                  # County-to-FAF region crosswalk builder and source workbooks
-├── FAF_BTS/                                    # FAF freight data preparation and loading
-├── QCEW/                                       # QCEW labor data preparation, schema, and loading
-├── Question/                                   # Analytical scripts, db_conn.py, and generated executive charts
-├── FINAL_SUBMISSION/                           # Relational DDL (schema_mysql.sql, fix_faf_schema.sql) & presentation deck
-├── sql_scripts_archive/                        # Historical and exploratory SQL queries
-├── dashboard_app.py                            # Interactive Streamlit + Plotly "What-If" Executive Command Center
-├── INDUSTRY_BRIEF.md                           # Executive narrative, siting playbook & industry due-diligence FAQ
-├── Codebase & Analysis Pipeline.ipynb          # Master runnable Jupyter notebook with full analytical pipeline
-├── database_schema_diagram.png                 # 8-table relational ER diagram (300 DPI high-res)
-├── etl_pipeline_diagram.png                    # End-to-end 4-stage ETL architecture diagram (300 DPI high-res)
-├── carrier_size_query.sql                      # Trucking & warehousing establishment vs. job counts (Q5)
-├── cdl_school_opportunity_query.sql            # CDL training-market demand screen
-├── q0_gap_index_query.sql                      # Regional Freight–Labor Gap Index panel (Q0/Q4)
-└── README.md                                   # Platform overview and repository guide
+├── CrossWalk/                                  # 3,140-county CT-2020 + CT-2024-compatible FAF crosswalk builder
+├── FAF_BTS/                                    # Enterprise FAF5.7.1 (2018–2024) builder, SCTG storage classes & dim_mode
+├── QCEW/                                       # BLS QCEW (2018–2025), BLS CPI-U, & FMCSA county census builders
+├── Question/                                   # analytics_core.py, db_conn.py, 01–06 + appendix scripts & PNGs
+├── FINAL_SUBMISSION/                           # Canonical 10-table DDL, decks, and architecture diagrams
+├── sql_scripts_archive/                        # Historical exploratory SQL queries
+├── dashboard_app.py                            # Live Streamlit + Plotly Warehouse Site Check app
+├── load_warehouse.py                           # Pandas-to-Azure MySQL canonical loader
+├── INDUSTRY_BRIEF.md                           # Executive brief, market playbook & due-diligence FAQ
+├── Codebase & Analysis Pipeline.ipynb          # Master runnable Jupyter notebook
+├── q0_gap_index_query.sql                      # Balanced-panel Hiring vs. Freight Gap & carrier density SQL
+├── carrier_size_query.sql                      # Canonical balanced 2018–2025 NAICS 484 carrier fragmentation SQL
+├── cdl_school_opportunity_query.sql            # Regional demand + NAICS 611519 + FMCSA owner-operator screen SQL
+└── README.md
 ```
 
-## County-to-FAF crosswalk
+## Production Questions & Visualizations (`Question/`)
 
-Install the crosswalk dependencies with
-`python -m pip install -r .\CrossWalk\requirements.txt`, then, after building
-`QCEW/dim_county.csv`, run
-`python .\CrossWalk\build_region_crosswalk.py` from the repository root.
-Use the same Python executable for installation and execution. The Census
-inputs include both `.xlsx` and legacy `.xls` workbooks, so the script uses
-`openpyxl` and `python-calamine` respectively.
-The script uses the Census and BTS workbooks in `CrossWalk/`, writes
-`CrossWalk/xwalk_region_county.csv`, and validates that each in-scope QCEW
-county has exactly one FAF region. Puerto Rico, the U.S. Virgin Islands, and
-QCEW's synthetic unknown-area rows are excluded. The output's `area_fips` and
-`faf_region_id` columns align with the bridge-table keys in
-`QCEW/schema_mysql.sql`; the other columns document the mapping. The `.xls`
-Connecticut delineation uses pandas' `calamine` engine; `.xlsx` files use
-`openpyxl`.
+All scripts import [`Question/analytics_core.py`](./Question/analytics_core.py) as the single source of truth so static charts, SQL views, and [`dashboard_app.py`](./dashboard_app.py) always agree:
 
-Each data and analysis folder has its own README with its workflow, file descriptions,
-source details, and run instructions:
-
-- [CrossWalk/README.md](./CrossWalk/README.md)
-- [FAF_BTS/README.md](./FAF_BTS/README.md)
-- [QCEW/README.md](./QCEW/README.md)
-- [Question/README.md](./Question/README.md)
-
-## Analysis SQL
-
-The root SQL files are core production analysis queries that connect directly to the loaded FAF and QCEW tables:
-
-- `carrier_size_query.sql` queries private trucking and warehousing establishments and employment by FAF region and year (2018–2023). It is executed live by [`Question/question_5_trucking_sites_VS_jobs.py`](./Question/question_5_trucking_sites_VS_jobs.py) to assess average worksite size and carrier fragmentation over time.
-- `q0_gap_index_query.sql` joins inbound truck freight (`fact_faf`) with logistics employment (`fact_qcew`) via the geographic crosswalk to calculate the Freight–Labor Gap Index panel for Question 0 and Question 4.
-- `cdl_school_opportunity_query.sql` ranks FAF regions on trucking employment, job growth, inbound truck tonnage, and tonnage growth as an initial demand screen for CDL training school expansion.
-
-Historical, exploratory, and ad-hoc sensitivity queries (such as `gap_index_query.sql`, `remainder_sensitivity_check.sql`, `suppressed_coverage_check.sql`, `trucking_vs_warehousing_*.sql`, and intermediate CDL queries) are archived in [`sql_scripts_archive/`](./sql_scripts_archive/).
-
-## Core Questions and Visualizations (`Question/`)
-
-The `Question/` directory contains the production Python scripts that answer
-the project's core analytical questions, create executive visualizations, and
-evaluate market dynamics:
-
-| Script | Business Question & Analytical Focus | Method & Output |
+| Script | Business Question | Key Output (`Question/`) |
 |---|---|---|
-| `00_data_quality_audit.py` | **Step 0:** Live relational database data quality audit, confidentiality suppression verification, and balanced-panel coverage. | Audits primary key integrity, NULL vs 0 suppression, and top 15 metro coverage. Output: `00_data_quality_audit.png`. |
-| `best_0_main_top5_shortlist.py` | **Main Question:** Which 5 of the top 15 FAF metros (by 2023 inbound tons) have the largest Freight–Labor Gap Index? | Ranked horizontal bar chart comparing the top 15 metros to national benchmark. Output: `best_0_main_top5_shortlist.png`. |
-| `best_1_where_freight_outruns_labor.py` | **Q1:** In which metropolitan freight regions is inbound tonnage demand growing faster than local logistics labor? | Scatter plot of job growth vs. freight tonnage growth against a 45° parity line. Output: `best_1_where_freight_outruns_labor.png`. |
-| `best_2_commodity_facility_type.py` | **Q2:** What warehouse and facility types (Cold-Chain, High-Value Secure, General Dry Storage) do top regions require? | 100% stacked bar chart of inbound warehousable tons by SCTG commodity category. Output: `best_2_commodity_facility_type.png`. |
-| `best_3_labor_tightness.py` | **Q3:** Where is logistics labor market pressure tightest across the United States? | Quadrant scatter of workload increase (tons per job) vs. real CPI-adjusted wage growth. Output: `best_3_labor_tightness.png`. |
-| `best_4_regions_to_avoid.py` | **Q4:** Which freight regions show negative gaps (potential labor oversupply / freight decline) to avoid or treat cautiously? | Dumbbell chart comparing freight growth against employment growth across major markets. Output: `best_4_regions_to_avoid.png`. |
-| `question_5_trucking_sites_VS_jobs.py` | **Q5:** Is trucking splitting into many small carriers while average worksite size contracts? | Indexed time series ($2018=100$) of employer establishments (+34%) vs. jobs (+4%). Output: `question_5_trucking_sites_VS_jobs.png`. |
-| `question_6_tons_to_wages.py` | **Q6:** Which freight regions move the highest volume of physical cargo per dollar paid to local drivers and warehouse workers? | Ranked horizontal bar chart of freight tonnage per payroll dollar with regex noise stripping. Output: `question_6_tons_to_wages.png`. |
+| `01_markets_ranked.py` | **Where hiring stayed closest to freight (Top 15)** + Top 10/15/20 cutoff sensitivity | `01_markets_ranked.png` |
+| `02_hiring_vs_freight.py` | **Freight vs. hiring across all 78 qualifying metros** (1:1 parity scatter) | `02_hiring_vs_freight.png` |
+| `03_hiring_ahead_of_freight.py` | **Where hiring ran furthest ahead of freight** (6-year log-growth dumbbell) | `03_hiring_ahead_of_freight.png` |
+| `04_hardest_to_hire.py` | **Where warehouse workers are hardest to find** (tons/worker + CPI-U real pay) | `04_hardest_to_hire.png` |
+| `05_what_gets_stored.py` | **What each market's warehouses store** (perishable cold-chain vs. mixed food vs. secure vs. dry) | `05_what_gets_stored.png` |
+| `06_smaller_carriers.py` | **Smaller carriers & owner-operators** (`2018–2025` NAICS 484 balanced trend + FMCSA census) | `06_smaller_carriers.png` |
+| `appendix_data_coverage.py` | **BLS suppression & panel coverage audit** (`NULL` preservation + ≥80% metro retention) | `appendix_data_coverage.png` |
+| `appendix_freight_per_payroll.py` | **Warehousable tons per payroll dollar** (`2024` regional freight-to-wage leverage) | `appendix_freight_per_payroll.png` |
 
-See the [Question/README.md](./Question/README.md) for full script documentation, run commands, and interpretation guides.
+See [`Question/README.md`](./Question/README.md) for methodology details and run commands.
 
-## Interactive "What-If" Command Center (`dashboard_app.py`)
+## Interactive Dashboard (`dashboard_app.py`)
 
-In addition to the static executive charts in `Question/`, [dashboard_app.py](./dashboard_app.py) provides an interactive **Streamlit + Plotly** web application connected live to cloud MySQL (`Question/db_conn.py`):
-
-- **Screening Sensitivity Sliders:** Dynamically adjust study years (`2018–2023`), labor scope (`484 + 493`, `484` only, or `493` only), Top-N metro cutoff (`5–84`), shortlist size (`Top K`), and county coverage threshold.
-- **10-Year DC Financial Simulator:** Model leased DC size, revenue/sq ft, lease + OpEx, utilization, oversupply pricing discounts, and discount rate live to quantify the NPV advantage of tight vs. oversupplied markets.
-- **Workforce & CDL Leverage:** Inspect NAICS 484 carrier fragmentation (`+34%` sites vs. `+4%` jobs, shrinking average site from `11.5` to `8.9` workers) and high-tonnage-per-payroll-dollar CDL corridors alongside [`cdl_school_opportunity_query.sql`](./cdl_school_opportunity_query.sql).
-
-Launch the dashboard locally using `uv` (or your active virtual environment):
+Run locally against live Azure MySQL using `uv` / `.venv`:
 
 ```powershell
-uv venv .venv --python 3.12
-uv pip install --python .venv\Scripts\python.exe pandas matplotlib sqlalchemy pymysql streamlit plotly
 .\.venv\Scripts\streamlit.exe run dashboard_app.py
 ```
 
-## Safe handling and data availability
+Highlights inside `dashboard_app.py`:
+- **4 Plain-Language Tabs:** `Which markets?`, `Can you staff it?`, `What should you build?`, `Drivers and economics`.
+- **County Drill-Down:** Inspect county-by-county `2018–2024` logistics jobs, wages, FMCSA active carriers, and single-truck owner-operator shares inside any chosen metro.
+- **One-Click Market Memo:** Export an instant Markdown diligence memo (`st.download_button`) for any market.
+- **Illustrative Lease Calculator:** Models Year-0 CapEx, Year-1 ramp-up months, loaded local labor payroll, break-even utilization checks, and a ±20% tornado sensitivity chart.
 
-- Local database credential files (`db_config.env` / `aiven_config.env`) are excluded. Never
-  commit passwords, tokens, or other secrets.
-- Large raw QCEW and FAF extracts are excluded from Git because some exceed
-  GitHub's 100 MB per-file limit. Keep the raw files locally when running the
-  corresponding preparation scripts.
-- Processed, smaller CSV outputs and the lookup tables are included for
-  reproducibility and inspection.
-- BLS QCEW source URL patterns are embedded in `QCEW/clean_qcew.py`.
+## Security & Large-File Handling
 
-See each folder's README for exact inputs, download links, and instructions.
+- Database credentials stay strictly local in `CrossWalk/db_config.env` (git-ignored).
+- Multi-hundred-MB raw federal ZIP/CSV source archives remain excluded from Git via `.gitignore`, while the compact derived CSVs (`≤11 MB` each) are tracked for reproducibility.

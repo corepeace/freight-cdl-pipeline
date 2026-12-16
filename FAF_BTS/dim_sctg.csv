@@ -1,43 +1,43 @@
-sctg2,commodity_title
-01,Live animals/fish
-02,Cereal grains
-03,Other ag prods.
-04,Animal feed
-05,Meat/seafood
-06,Milled grain prods.
-07,Other foodstuffs
-08,Alcoholic beverages
-09,Tobacco prods.
-10,Building stone
-11,Natural sands
-12,Gravel
-13,Nonmetallic minerals
-14,Metallic ores
-15,Coal
-16,Crude petroleum
-17,Gasoline
-18,Fuel oils
-19,Natural gas and other fossil products
-20,Basic chemicals
-21,Pharmaceuticals
-22,Fertilizers
-23,Chemical prods.
-24,Plastics/rubber
-25,Logs
-26,Wood prods.
-27,Newsprint/paper
-28,Paper articles
-29,Printed prods.
-30,Textiles/leather
-31,Nonmetal min. prods.
-32,Base metals
-33,Articles-base metal
-34,Machinery
-35,Electronics
-36,Motorized vehicles
-37,Transport equip.
-38,Precision instruments
-39,Furniture
-40,Misc. mfg. prods.
-41,Waste/scrap
-43,Mixed freight
+sctg2,commodity_title,storage_class
+01,Live animals/fish,Bulk (non-warehouse)
+02,Cereal grains,Bulk (non-warehouse)
+03,Other ag prods.,Cold-chain (perishable)
+04,Animal feed,Bulk (non-warehouse)
+05,Meat/seafood,Cold-chain (perishable)
+06,Milled grain prods.,General dry
+07,Other foodstuffs,Food & beverage (mixed/dry)
+08,Alcoholic beverages,Secure / high-value
+09,Tobacco prods.,Secure / high-value
+10,Building stone,Bulk (non-warehouse)
+11,Natural sands,Bulk (non-warehouse)
+12,Gravel,Bulk (non-warehouse)
+13,Nonmetallic minerals,Bulk (non-warehouse)
+14,Metallic ores,Bulk (non-warehouse)
+15,Coal,Bulk (non-warehouse)
+16,Crude petroleum,Bulk (non-warehouse)
+17,Gasoline,Bulk (non-warehouse)
+18,Fuel oils,Bulk (non-warehouse)
+19,Natural gas and other fossil products,Bulk (non-warehouse)
+20,Basic chemicals,General dry
+21,Pharmaceuticals,Secure / high-value
+22,Fertilizers,Bulk (non-warehouse)
+23,Chemical prods.,General dry
+24,Plastics/rubber,General dry
+25,Logs,Bulk (non-warehouse)
+26,Wood prods.,General dry
+27,Newsprint/paper,General dry
+28,Paper articles,General dry
+29,Printed prods.,General dry
+30,Textiles/leather,General dry
+31,Nonmetal min. prods.,Bulk (non-warehouse)
+32,Base metals,General dry
+33,Articles-base metal,General dry
+34,Machinery,General dry
+35,Electronics,Secure / high-value
+36,Motorized vehicles,General dry
+37,Transport equip.,General dry
+38,Precision instruments,Secure / high-value
+39,Furniture,General dry
+40,Misc. mfg. prods.,General dry
+41,Waste/scrap,Bulk (non-warehouse)
+43,Mixed freight,General dry

@@ -117,18 +117,16 @@ def load_cbsa_assignments(path):
 
 
 def main():
-    # Load Census county-to-CBSA/CSA assignments: 2023 vintage for every state
-    # except Connecticut, 2020 vintage (legacy 8 counties) for Connecticut.
+    # Load Census county-to-CBSA/CSA assignments: 2023 vintage for all states
+    # (including Connecticut's 2024+ planning regions 09110-09190) PLUS 2020
+    # vintage for Connecticut's legacy 8 counties (09001-09015) used in 2018-2023.
     assignments_2023 = load_cbsa_assignments(CBSA_INPUT)
-    assignments_2023 = assignments_2023[assignments_2023["state_fips"]
-                                        != CT_STATE_FIPS]
 
     assignments_2020 = load_cbsa_assignments(CT_CBSA_INPUT)
     assignments_ct = assignments_2020[assignments_2020["state_fips"]
                                       == CT_STATE_FIPS]
 
-    # Combine the state-specific vintages and keep only fields needed for
-    # matching.
+    # Combine both vintages (disjoint FIPS codes) and keep matching fields.
     census_counties = pd.concat(
         [assignments_2023, assignments_ct], ignore_index=True
     )[["county_fips", "cbsa_code", "csa_code_str"]]

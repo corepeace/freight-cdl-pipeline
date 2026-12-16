@@ -1,3 +1,7 @@
 industry_code,industry_title
 484,NAICS 484 Truck transportation
 493,NAICS 493 Warehousing and storage
+493110,NAICS 493110 General warehousing and storage
+493120,NAICS 493120 Refrigerated warehousing and storage
+561320,NAICS 561320 Temporary help services
+611519,NAICS 611519 Other technical and trade schools

@@ -186,6 +186,7 @@ area_fips,county_name,state_name,faf_region_id,cfs_area_name,match_type
 05147,Woodruff County,Arkansas,050,Arkansas,remainder
 05149,Yell County,Arkansas,050,Arkansas,remainder
 06001,Alameda County,California,064,"San Jose-San Francisco-Oakland, CA  CFS Area",csa
+06003,Alpine County,California,069,Remainder of California,remainder
 06005,Amador County,California,069,Remainder of California,remainder
 06007,Butte County,California,069,Remainder of California,remainder
 06009,Calaveras County,California,069,Remainder of California,remainder
@@ -312,6 +313,15 @@ area_fips,county_name,state_name,faf_region_id,cfs_area_name,match_type
 09011,New London County,Connecticut,099,Remainder of Connecticut,remainder
 09013,Tolland County,Connecticut,091,"Hartford-West Hartford-East Hartford, CT  CFS Area",cbsa
 09015,Windham County,Connecticut,099,Remainder of Connecticut,remainder
+09110,Capitol Planning Region,Connecticut,091,"Hartford-West Hartford-East Hartford, CT  CFS Area",cbsa
+09120,Greater Bridgeport Planning Region,Connecticut,092,"New York-Newark, NY-NJ-CT-PA  CFS Area (CT Part)",csa
+09130,Lower Connecticut River Valley Planning Region,Connecticut,091,"Hartford-West Hartford-East Hartford, CT  CFS Area",cbsa
+09140,Naugatuck Valley Planning Region,Connecticut,099,Remainder of Connecticut,remainder
+09150,Northeastern Connecticut Planning Region,Connecticut,099,Remainder of Connecticut,remainder
+09160,Northwest Hills Planning Region,Connecticut,099,Remainder of Connecticut,remainder
+09170,South Central Connecticut Planning Region,Connecticut,099,Remainder of Connecticut,remainder
+09180,Southeastern Connecticut Planning Region,Connecticut,099,Remainder of Connecticut,remainder
+09190,Western Connecticut Planning Region,Connecticut,092,"New York-Newark, NY-NJ-CT-PA  CFS Area (CT Part)",csa
 10001,Kent County,Delaware,101,"Philadelphia-Reading-Camden, PA-NJ-DE-MD  CFS Area (DE Part)",csa
 10003,New Castle County,Delaware,101,"Philadelphia-Reading-Camden, PA-NJ-DE-MD  CFS Area (DE Part)",csa
 10005,Sussex County,Delaware,109,Remainder of Delaware,remainder
@@ -1077,6 +1087,7 @@ area_fips,county_name,state_name,faf_region_id,cfs_area_name,match_type
 21175,Morgan County,Kentucky,219,Remainder of Kentucky,remainder
 21177,Muhlenberg County,Kentucky,219,Remainder of Kentucky,remainder
 21179,Nelson County,Kentucky,212,"Louisville/Jefferson County-Elizabethtown-Madison, KY-IN  CFS Area (KY Part)",csa
+21181,Nicholas County,Kentucky,219,Remainder of Kentucky,remainder
 21183,Ohio County,Kentucky,219,Remainder of Kentucky,remainder
 21185,Oldham County,Kentucky,212,"Louisville/Jefferson County-Elizabethtown-Madison, KY-IN  CFS Area (KY Part)",csa
 21187,Owen County,Kentucky,219,Remainder of Kentucky,remainder
@@ -1642,12 +1653,14 @@ area_fips,county_name,state_name,faf_region_id,cfs_area_name,match_type
 30097,Sweet Grass County,Montana,300,Montana,remainder
 30099,Teton County,Montana,300,Montana,remainder
 30101,Toole County,Montana,300,Montana,remainder
+30103,Treasure County,Montana,300,Montana,remainder
 30105,Valley County,Montana,300,Montana,remainder
 30107,Wheatland County,Montana,300,Montana,remainder
 30109,Wibaux County,Montana,300,Montana,remainder
 30111,Yellowstone County,Montana,300,Montana,remainder
 31001,Adams County,Nebraska,319,Remainder of Nebraska,remainder
 31003,Antelope County,Nebraska,319,Remainder of Nebraska,remainder
+31005,Arthur County,Nebraska,319,Remainder of Nebraska,remainder
 31009,Blaine County,Nebraska,319,Remainder of Nebraska,remainder
 31011,Boone County,Nebraska,319,Remainder of Nebraska,remainder
 31013,Box Butte County,Nebraska,319,Remainder of Nebraska,remainder
@@ -2023,6 +2036,7 @@ area_fips,county_name,state_name,faf_region_id,cfs_area_name,match_type
 38085,Sioux County,North Dakota,380,North Dakota,remainder
 38087,Slope County,North Dakota,380,North Dakota,remainder
 38089,Stark County,North Dakota,380,North Dakota,remainder
+38091,Steele County,North Dakota,380,North Dakota,remainder
 38093,Stutsman County,North Dakota,380,North Dakota,remainder
 38095,Towner County,North Dakota,380,North Dakota,remainder
 38097,Traill County,North Dakota,380,North Dakota,remainder
@@ -2460,6 +2474,7 @@ area_fips,county_name,state_name,faf_region_id,cfs_area_name,match_type
 47089,Jefferson County,Tennessee,479,Remainder of Tennessee,remainder
 47091,Johnson County,Tennessee,479,Remainder of Tennessee,remainder
 47093,Knox County,Tennessee,479,Remainder of Tennessee,remainder
+47095,Lake County,Tennessee,479,Remainder of Tennessee,remainder
 47097,Lauderdale County,Tennessee,479,Remainder of Tennessee,remainder
 47099,Lawrence County,Tennessee,472,"Nashville-Davidson--Murfreesboro, TN  CFS Area",csa
 47101,Lewis County,Tennessee,479,Remainder of Tennessee,remainder
@@ -2628,6 +2643,7 @@ area_fips,county_name,state_name,faf_region_id,cfs_area_name,match_type
 48237,Jack County,Texas,489,Remainder of Texas,remainder
 48239,Jackson County,Texas,489,Remainder of Texas,remainder
 48241,Jasper County,Texas,489,Remainder of Texas,remainder
+48243,Jeff Davis County,Texas,489,Remainder of Texas,remainder
 48245,Jefferson County,Texas,482,"Beaumont-Port Arthur, TX  CFS Area",cbsa
 48247,Jim Hogg County,Texas,489,Remainder of Texas,remainder
 48249,Jim Wells County,Texas,483,"Corpus Christi-Kingsville-Alice, TX  CFS Area",csa
@@ -2637,6 +2653,7 @@ area_fips,county_name,state_name,faf_region_id,cfs_area_name,match_type
 48257,Kaufman County,Texas,484,"Dallas-Fort Worth, TX-OK  CFS Area (TX Part)",csa
 48259,Kendall County,Texas,488,"San Antonio-New Braunfels, TX  CFS Area",cbsa
 48261,Kenedy County,Texas,489,Remainder of Texas,remainder
+48263,Kent County,Texas,489,Remainder of Texas,remainder
 48265,Kerr County,Texas,489,Remainder of Texas,remainder
 48267,Kimble County,Texas,489,Remainder of Texas,remainder
 48269,King County,Texas,489,Remainder of Texas,remainder
@@ -2913,6 +2930,7 @@ area_fips,county_name,state_name,faf_region_id,cfs_area_name,match_type
 51650,Hampton City,Virginia,512,"Virginia Beach-Norfolk, VA-NC  CFS Area (VA Part)",csa
 51660,Harrisonburg City,Virginia,519,Remainder of Virginia,remainder
 51670,Hopewell City,Virginia,511,"Richmond, VA  CFS Area",cbsa
+51678,Lexington City,Virginia,519,Remainder of Virginia,remainder
 51680,Lynchburg City,Virginia,519,Remainder of Virginia,remainder
 51683,Manassas City,Virginia,513,"Washington-Arlington-Alexandria, DC-VA-MD-WV  CFS Area (VA Part)",cbsa
 51685,Manassas Park City,Virginia,513,"Washington-Arlington-Alexandria, DC-VA-MD-WV  CFS Area (VA Part)",cbsa

@@ -80,6 +80,7 @@ target/
 .virtual_documents/
 .kilo/
 anaconda_projects/
+upload_pack/
 
 # IPython
 profile_default/
@@ -194,11 +195,16 @@ cython_debug/
 
 # Public, derived project datasets intentionally included in this repository.
 !QCEW/dim_county.csv
+!QCEW/dim_cpi.csv
 !QCEW/dim_naics.csv
 !QCEW/fact_qcew_2018_2023.csv
+!QCEW/fact_qcew_2018_2025.csv
+!QCEW/fact_fmcsa_county.csv
 !QCEW/ARCHIVE/qcew_2024_2025_combined_freight_labor.csv
 !FAF_BTS/dim_faf_region.csv
+!FAF_BTS/dim_mode.csv
 !FAF_BTS/dim_sctg.csv
+!FAF_BTS/fact_faf_2018_2024.csv
 !FAF_BTS/fact_faf_truck_2018_2023.csv
 !CrossWalk/xwalk_region_county.csv
 

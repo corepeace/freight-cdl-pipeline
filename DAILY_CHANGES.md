@@ -3,6 +3,14 @@
 This file records notable changes to the project by date. Dates use the
 project's local time (Central Time).
 
+## December 15, 2026
+
+- **Full-Stack Commercial Upgrade & Lean Azure Architecture:**
+  - **Extended Federal Data APIs (2018–2025):** Built [`QCEW/build_qcew_enterprise.py`](./QCEW/build_qcew_enterprise.py) (pulling `2018–2025` BLS QCEW NAICS `484, 493, 493110, 493120, 561320, 611519` + annual BLS CPI-U `CUUR0000SA0`), [`FAF_BTS/build_faf_enterprise.py`](./FAF_BTS/build_faf_enterprise.py) (`2018–2024` FAF5.7.1 truck + rail + intermodal, separated SCTG `07` mixed food and removed `01` live animals from cold-chain), and [`QCEW/build_fmcsa_county.py`](./QCEW/build_fmcsa_county.py) (`3,122` counties of active DOT FMCSA carriers & owner-operators).
+  - **Lean Pandas-First Warehouse:** Consolidated DDL into a canonical 10-table schema (`FINAL_SUBMISSION/Relational Database Schema & Data Staging/schema_mysql.sql`, removing `fix_faf_schema.sql`) and reloaded Azure MySQL via `load_warehouse.py` (`59.32 MB` total).
+  - **Single-Source Analytical Engine & Chart Restructure:** Built [`Question/analytics_core.py`](./Question/analytics_core.py) using symmetric log growth, canonical balanced county panels (`is_bal_2024`/`is_bal_2025`), and annual CPI-U deflation across all SQL queries and the 8 renamed scripts/PNGs (`01_markets_ranked` through `06_smaller_carriers` + 2 `appendix_*` scripts), replacing legacy `best_*`, `question_*`, and `00_data_quality_audit*` files.
+  - **Dashboard Overhaul (`dashboard_app.py`):** Rebranded to plain-language Warehouse Site Check tabs (`Which markets?`, `Can you staff it?`, `What should you build?`, `Drivers and economics`), collapsed technical methodology filters, added metro-to-county drill-downs + one-click Markdown Market Memo downloads, and replaced the legacy static NPV headline with an illustrative lease + labor + CapEx + ramp-up tornado sensitivity calculator.
+
 ## December 13–14, 2026
 
 - **Enterprise Rebranding & Executive Narrative:** Elevated the repository from an academic project to an enterprise-grade Decision-Intelligence Platform; authored `INDUSTRY_BRIEF.md` (executive thesis, phased wave playbook, and due-diligence FAQ covering truck vs. rail scope, Top 10/15/20 cutoff sensitivity, small/contracting above-parity bubbles, 2018 baseline workload vs. growth, and `Los Angeles` vs. `LA` Louisiana naming). Removed academic course/rubric phrasing across active scripts, READMEs, SQL DDL, notebooks, and presentation slides.

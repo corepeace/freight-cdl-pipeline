@@ -66,7 +66,6 @@ area_fips,area_title,state_name
 01129,"Washington County, Alabama",Alabama
 01131,"Wilcox County, Alabama",Alabama
 01133,"Winston County, Alabama",Alabama
-01999,"Unknown Or Undefined, Alabama",Alabama
 02013,"Aleutians East Borough, Alaska",Alaska
 02016,"Aleutians West Census Area, Alaska",Alaska
 02020,"Anchorage Municipality, Alaska",Alaska
@@ -96,7 +95,6 @@ area_fips,area_title,state_name
 02275,"Wrangell City and Borough, Alaska",Alaska
 02282,"Yakutat City and Borough, Alaska",Alaska
 02290,"Yukon-Koyukuk Census Area, Alaska",Alaska
-02999,"Unknown Or Undefined, Alaska",Alaska
 04001,"Apache County, Arizona",Arizona
 04003,"Cochise County, Arizona",Arizona
 04005,"Coconino County, Arizona",Arizona
@@ -112,7 +110,6 @@ area_fips,area_title,state_name
 04023,"Santa Cruz County, Arizona",Arizona
 04025,"Yavapai County, Arizona",Arizona
 04027,"Yuma County, Arizona",Arizona
-04999,"Unknown Or Undefined, Arizona",Arizona
 05001,"Arkansas County, Arkansas",Arkansas
 05003,"Ashley County, Arkansas",Arkansas
 05005,"Baxter County, Arkansas",Arkansas
@@ -188,8 +185,8 @@ area_fips,area_title,state_name
 05145,"White County, Arkansas",Arkansas
 05147,"Woodruff County, Arkansas",Arkansas
 05149,"Yell County, Arkansas",Arkansas
-05999,"Unknown Or Undefined, Arkansas",Arkansas
 06001,"Alameda County, California",California
+06003,"Alpine County, California",California
 06005,"Amador County, California",California
 06007,"Butte County, California",California
 06009,"Calaveras County, California",California
@@ -246,7 +243,6 @@ area_fips,area_title,state_name
 06111,"Ventura County, California",California
 06113,"Yolo County, California",California
 06115,"Yuba County, California",California
-06999,"Unknown Or Undefined, California",California
 08001,"Adams County, Colorado",Colorado
 08003,"Alamosa County, Colorado",Colorado
 08005,"Arapahoe County, Colorado",Colorado
@@ -309,7 +305,6 @@ area_fips,area_title,state_name
 08121,"Washington County, Colorado",Colorado
 08123,"Weld County, Colorado",Colorado
 08125,"Yuma County, Colorado",Colorado
-08999,"Unknown Or Undefined, Colorado",Colorado
 09001,"Fairfield County, Connecticut",Connecticut
 09003,"Hartford County, Connecticut",Connecticut
 09005,"Litchfield County, Connecticut",Connecticut
@@ -318,11 +313,18 @@ area_fips,area_title,state_name
 09011,"New London County, Connecticut",Connecticut
 09013,"Tolland County, Connecticut",Connecticut
 09015,"Windham County, Connecticut",Connecticut
-09999,"Unknown Or Undefined, Connecticut",Connecticut
+09110,"Capitol Planning Region, Connecticut",Connecticut
+09120,"Greater Bridgeport Planning Region, Connecticut",Connecticut
+09130,"Lower Connecticut River Valley Planning Region, Connecticut",Connecticut
+09140,"Naugatuck Valley Planning Region, Connecticut",Connecticut
+09150,"Northeastern Connecticut Planning Region, Connecticut",Connecticut
+09160,"Northwest Hills Planning Region, Connecticut",Connecticut
+09170,"South Central Connecticut Planning Region, Connecticut",Connecticut
+09180,"Southeastern Connecticut Planning Region, Connecticut",Connecticut
+09190,"Western Connecticut Planning Region, Connecticut",Connecticut
 10001,"Kent County, Delaware",Delaware
 10003,"New Castle County, Delaware",Delaware
 10005,"Sussex County, Delaware",Delaware
-10999,"Unknown Or Undefined, Delaware",Delaware
 11001,"District of Columbia, not unknown",not unknown
 12001,"Alachua County, Florida",Florida
 12003,"Baker County, Florida",Florida
@@ -391,7 +393,6 @@ area_fips,area_title,state_name
 12129,"Wakulla County, Florida",Florida
 12131,"Walton County, Florida",Florida
 12133,"Washington County, Florida",Florida
-12999,"Unknown Or Undefined, Florida",Florida
 13001,"Appling County, Georgia",Georgia
 13003,"Atkinson County, Georgia",Georgia
 13005,"Bacon County, Georgia",Georgia
@@ -550,12 +551,10 @@ area_fips,area_title,state_name
 13317,"Wilkes County, Georgia",Georgia
 13319,"Wilkinson County, Georgia",Georgia
 13321,"Worth County, Georgia",Georgia
-13999,"Unknown Or Undefined, Georgia",Georgia
 15001,"Hawaii County, Hawaii",Hawaii
 15003,"Honolulu County, Hawaii",Hawaii
 15007,"Kauai County, Hawaii",Hawaii
 15009,"Maui + Kalawao County, Hawaii",Hawaii
-15999,"Unknown Or Undefined, Hawaii",Hawaii
 16001,"Ada County, Idaho",Idaho
 16003,"Adams County, Idaho",Idaho
 16005,"Bannock County, Idaho",Idaho
@@ -600,7 +599,6 @@ area_fips,area_title,state_name
 16083,"Twin Falls County, Idaho",Idaho
 16085,"Valley County, Idaho",Idaho
 16087,"Washington County, Idaho",Idaho
-16999,"Unknown Or Undefined, Idaho",Idaho
 17001,"Adams County, Illinois",Illinois
 17003,"Alexander County, Illinois",Illinois
 17005,"Bond County, Illinois",Illinois
@@ -703,7 +701,6 @@ area_fips,area_title,state_name
 17199,"Williamson County, Illinois",Illinois
 17201,"Winnebago County, Illinois",Illinois
 17203,"Woodford County, Illinois",Illinois
-17999,"Unknown Or Undefined, Illinois",Illinois
 18001,"Adams County, Indiana",Indiana
 18003,"Allen County, Indiana",Indiana
 18005,"Bartholomew County, Indiana",Indiana
@@ -796,7 +793,6 @@ area_fips,area_title,state_name
 18179,"Wells County, Indiana",Indiana
 18181,"White County, Indiana",Indiana
 18183,"Whitley County, Indiana",Indiana
-18999,"Unknown Or Undefined, Indiana",Indiana
 19001,"Adair County, Iowa",Iowa
 19003,"Adams County, Iowa",Iowa
 19005,"Allamakee County, Iowa",Iowa
@@ -896,7 +892,6 @@ area_fips,area_title,state_name
 19193,"Woodbury County, Iowa",Iowa
 19195,"Worth County, Iowa",Iowa
 19197,"Wright County, Iowa",Iowa
-19999,"Unknown Or Undefined, Iowa",Iowa
 20001,"Allen County, Kansas",Kansas
 20003,"Anderson County, Kansas",Kansas
 20005,"Atchison County, Kansas",Kansas
@@ -1002,7 +997,6 @@ area_fips,area_title,state_name
 20205,"Wilson County, Kansas",Kansas
 20207,"Woodson County, Kansas",Kansas
 20209,"Wyandotte County, Kansas",Kansas
-20999,"Unknown Or Undefined, Kansas",Kansas
 21001,"Adair County, Kentucky",Kentucky
 21003,"Allen County, Kentucky",Kentucky
 21005,"Anderson County, Kentucky",Kentucky
@@ -1093,6 +1087,7 @@ area_fips,area_title,state_name
 21175,"Morgan County, Kentucky",Kentucky
 21177,"Muhlenberg County, Kentucky",Kentucky
 21179,"Nelson County, Kentucky",Kentucky
+21181,"Nicholas County, Kentucky",Kentucky
 21183,"Ohio County, Kentucky",Kentucky
 21185,"Oldham County, Kentucky",Kentucky
 21187,"Owen County, Kentucky",Kentucky
@@ -1122,7 +1117,6 @@ area_fips,area_title,state_name
 21235,"Whitley County, Kentucky",Kentucky
 21237,"Wolfe County, Kentucky",Kentucky
 21239,"Woodford County, Kentucky",Kentucky
-21999,"Unknown Or Undefined, Kentucky",Kentucky
 22001,"Acadia Parish, Louisiana",Louisiana
 22003,"Allen Parish, Louisiana",Louisiana
 22005,"Ascension Parish, Louisiana",Louisiana
@@ -1187,7 +1181,6 @@ area_fips,area_title,state_name
 22123,"West Carroll Parish, Louisiana",Louisiana
 22125,"West Feliciana Parish, Louisiana",Louisiana
 22127,"Winn Parish, Louisiana",Louisiana
-22999,"Unknown Or Undefined, Louisiana",Louisiana
 23001,"Androscoggin County, Maine",Maine
 23003,"Aroostook County, Maine",Maine
 23005,"Cumberland County, Maine",Maine
@@ -1204,7 +1197,6 @@ area_fips,area_title,state_name
 23027,"Waldo County, Maine",Maine
 23029,"Washington County, Maine",Maine
 23031,"York County, Maine",Maine
-23999,"Unknown Or Undefined, Maine",Maine
 24001,"Allegany County, Maryland",Maryland
 24003,"Anne Arundel County, Maryland",Maryland
 24005,"Baltimore County, Maryland",Maryland
@@ -1229,7 +1221,6 @@ area_fips,area_title,state_name
 24045,"Wicomico County, Maryland",Maryland
 24047,"Worcester County, Maryland",Maryland
 24510,"Baltimore City, Maryland",Maryland
-24999,"Unknown Or Undefined, Maryland",Maryland
 25001,"Barnstable County, Massachusetts",Massachusetts
 25003,"Berkshire County, Massachusetts",Massachusetts
 25005,"Bristol County, Massachusetts",Massachusetts
@@ -1244,7 +1235,6 @@ area_fips,area_title,state_name
 25023,"Plymouth County, Massachusetts",Massachusetts
 25025,"Suffolk County, Massachusetts",Massachusetts
 25027,"Worcester County, Massachusetts",Massachusetts
-25999,"Unknown Or Undefined, Massachusetts",Massachusetts
 26001,"Alcona County, Michigan",Michigan
 26003,"Alger County, Michigan",Michigan
 26005,"Allegan County, Michigan",Michigan
@@ -1328,7 +1318,6 @@ area_fips,area_title,state_name
 26161,"Washtenaw County, Michigan",Michigan
 26163,"Wayne County, Michigan",Michigan
 26165,"Wexford County, Michigan",Michigan
-26999,"Unknown Or Undefined, Michigan",Michigan
 27001,"Aitkin County, Minnesota",Minnesota
 27003,"Anoka County, Minnesota",Minnesota
 27005,"Becker County, Minnesota",Minnesota
@@ -1416,7 +1405,6 @@ area_fips,area_title,state_name
 27169,"Winona County, Minnesota",Minnesota
 27171,"Wright County, Minnesota",Minnesota
 27173,"Yellow Medicine County, Minnesota",Minnesota
-27999,"Unknown Or Undefined, Minnesota",Minnesota
 28001,"Adams County, Mississippi",Mississippi
 28003,"Alcorn County, Mississippi",Mississippi
 28005,"Amite County, Mississippi",Mississippi
@@ -1499,7 +1487,6 @@ area_fips,area_title,state_name
 28159,"Winston County, Mississippi",Mississippi
 28161,"Yalobusha County, Mississippi",Mississippi
 28163,"Yazoo County, Mississippi",Mississippi
-28999,"Unknown Or Undefined, Mississippi",Mississippi
 29001,"Adair County, Missouri",Missouri
 29003,"Andrew County, Missouri",Missouri
 29005,"Atchison County, Missouri",Missouri
@@ -1615,7 +1602,6 @@ area_fips,area_title,state_name
 29227,"Worth County, Missouri",Missouri
 29229,"Wright County, Missouri",Missouri
 29510,"St. Louis City, Missouri",Missouri
-29999,"Unknown Or Undefined, Missouri",Missouri
 30001,"Beaverhead County, Montana",Montana
 30003,"Big Horn County, Montana",Montana
 30005,"Blaine County, Montana",Montana
@@ -1667,13 +1653,14 @@ area_fips,area_title,state_name
 30097,"Sweet Grass County, Montana",Montana
 30099,"Teton County, Montana",Montana
 30101,"Toole County, Montana",Montana
+30103,"Treasure County, Montana",Montana
 30105,"Valley County, Montana",Montana
 30107,"Wheatland County, Montana",Montana
 30109,"Wibaux County, Montana",Montana
 30111,"Yellowstone County, Montana",Montana
-30999,"Unknown Or Undefined, Montana",Montana
 31001,"Adams County, Nebraska",Nebraska
 31003,"Antelope County, Nebraska",Nebraska
+31005,"Arthur County, Nebraska",Nebraska
 31009,"Blaine County, Nebraska",Nebraska
 31011,"Boone County, Nebraska",Nebraska
 31013,"Box Butte County, Nebraska",Nebraska
@@ -1762,7 +1749,6 @@ area_fips,area_title,state_name
 31181,"Webster County, Nebraska",Nebraska
 31183,"Wheeler County, Nebraska",Nebraska
 31185,"York County, Nebraska",Nebraska
-31999,"Unknown Or Undefined, Nebraska",Nebraska
 32001,"Churchill County, Nevada",Nevada
 32003,"Clark County, Nevada",Nevada
 32005,"Douglas County, Nevada",Nevada
@@ -1780,7 +1766,6 @@ area_fips,area_title,state_name
 32031,"Washoe County, Nevada",Nevada
 32033,"White Pine County, Nevada",Nevada
 32510,"Carson City, Nevada",Nevada
-32999,"Unknown Or Undefined, Nevada",Nevada
 33001,"Belknap County, New Hampshire",New Hampshire
 33003,"Carroll County, New Hampshire",New Hampshire
 33005,"Cheshire County, New Hampshire",New Hampshire
@@ -1791,7 +1776,6 @@ area_fips,area_title,state_name
 33015,"Rockingham County, New Hampshire",New Hampshire
 33017,"Strafford County, New Hampshire",New Hampshire
 33019,"Sullivan County, New Hampshire",New Hampshire
-33999,"Unknown Or Undefined, New Hampshire",New Hampshire
 34001,"Atlantic County, New Jersey",New Jersey
 34003,"Bergen County, New Jersey",New Jersey
 34005,"Burlington County, New Jersey",New Jersey
@@ -1813,7 +1797,6 @@ area_fips,area_title,state_name
 34037,"Sussex County, New Jersey",New Jersey
 34039,"Union County, New Jersey",New Jersey
 34041,"Warren County, New Jersey",New Jersey
-34999,"Unknown Or Undefined, New Jersey",New Jersey
 35001,"Bernalillo County, New Mexico",New Mexico
 35003,"Catron County, New Mexico",New Mexico
 35005,"Chaves County, New Mexico",New Mexico
@@ -1846,7 +1829,6 @@ area_fips,area_title,state_name
 35057,"Torrance County, New Mexico",New Mexico
 35059,"Union County, New Mexico",New Mexico
 35061,"Valencia County, New Mexico",New Mexico
-35999,"Unknown Or Undefined, New Mexico",New Mexico
 36001,"Albany County, New York",New York
 36003,"Allegany County, New York",New York
 36005,"Bronx County, New York",New York
@@ -1909,7 +1891,6 @@ area_fips,area_title,state_name
 36119,"Westchester County, New York",New York
 36121,"Wyoming County, New York",New York
 36123,"Yates County, New York",New York
-36999,"Unknown Or Undefined, New York",New York
 37001,"Alamance County, North Carolina",North Carolina
 37003,"Alexander County, North Carolina",North Carolina
 37005,"Alleghany County, North Carolina",North Carolina
@@ -2010,7 +1991,6 @@ area_fips,area_title,state_name
 37195,"Wilson County, North Carolina",North Carolina
 37197,"Yadkin County, North Carolina",North Carolina
 37199,"Yancey County, North Carolina",North Carolina
-37999,"Unknown Or Undefined, North Carolina",North Carolina
 38001,"Adams County, North Dakota",North Dakota
 38003,"Barnes County, North Dakota",North Dakota
 38005,"Benson County, North Dakota",North Dakota
@@ -2056,6 +2036,7 @@ area_fips,area_title,state_name
 38085,"Sioux County, North Dakota",North Dakota
 38087,"Slope County, North Dakota",North Dakota
 38089,"Stark County, North Dakota",North Dakota
+38091,"Steele County, North Dakota",North Dakota
 38093,"Stutsman County, North Dakota",North Dakota
 38095,"Towner County, North Dakota",North Dakota
 38097,"Traill County, North Dakota",North Dakota
@@ -2063,7 +2044,6 @@ area_fips,area_title,state_name
 38101,"Ward County, North Dakota",North Dakota
 38103,"Wells County, North Dakota",North Dakota
 38105,"Williams County, North Dakota",North Dakota
-38999,"Unknown Or Undefined, North Dakota",North Dakota
 39001,"Adams County, Ohio",Ohio
 39003,"Allen County, Ohio",Ohio
 39005,"Ashland County, Ohio",Ohio
@@ -2152,7 +2132,6 @@ area_fips,area_title,state_name
 39171,"Williams County, Ohio",Ohio
 39173,"Wood County, Ohio",Ohio
 39175,"Wyandot County, Ohio",Ohio
-39999,"Unknown Or Undefined, Ohio",Ohio
 40001,"Adair County, Oklahoma",Oklahoma
 40003,"Alfalfa County, Oklahoma",Oklahoma
 40005,"Atoka County, Oklahoma",Oklahoma
@@ -2230,7 +2209,6 @@ area_fips,area_title,state_name
 40149,"Washita County, Oklahoma",Oklahoma
 40151,"Woods County, Oklahoma",Oklahoma
 40153,"Woodward County, Oklahoma",Oklahoma
-40999,"Unknown Or Undefined, Oklahoma",Oklahoma
 41001,"Baker County, Oregon",Oregon
 41003,"Benton County, Oregon",Oregon
 41005,"Clackamas County, Oregon",Oregon
@@ -2266,7 +2244,6 @@ area_fips,area_title,state_name
 41065,"Wasco County, Oregon",Oregon
 41067,"Washington County, Oregon",Oregon
 41071,"Yamhill County, Oregon",Oregon
-41999,"Unknown Or Undefined, Oregon",Oregon
 42001,"Adams County, Pennsylvania",Pennsylvania
 42003,"Allegheny County, Pennsylvania",Pennsylvania
 42005,"Armstrong County, Pennsylvania",Pennsylvania
@@ -2334,13 +2311,11 @@ area_fips,area_title,state_name
 42129,"Westmoreland County, Pennsylvania",Pennsylvania
 42131,"Wyoming County, Pennsylvania",Pennsylvania
 42133,"York County, Pennsylvania",Pennsylvania
-42999,"Unknown Or Undefined, Pennsylvania",Pennsylvania
 44001,"Bristol County, Rhode Island",Rhode Island
 44003,"Kent County, Rhode Island",Rhode Island
 44005,"Newport County, Rhode Island",Rhode Island
 44007,"Providence County, Rhode Island",Rhode Island
 44009,"Washington County, Rhode Island",Rhode Island
-44999,"Unknown Or Undefined, Rhode Island",Rhode Island
 45001,"Abbeville County, South Carolina",South Carolina
 45003,"Aiken County, South Carolina",South Carolina
 45005,"Allendale County, South Carolina",South Carolina
@@ -2387,7 +2362,6 @@ area_fips,area_title,state_name
 45087,"Union County, South Carolina",South Carolina
 45089,"Williamsburg County, South Carolina",South Carolina
 45091,"York County, South Carolina",South Carolina
-45999,"Unknown Or Undefined, South Carolina",South Carolina
 46003,"Aurora County, South Dakota",South Dakota
 46005,"Beadle County, South Dakota",South Dakota
 46007,"Bennett County, South Dakota",South Dakota
@@ -2453,7 +2427,6 @@ area_fips,area_title,state_name
 46129,"Walworth County, South Dakota",South Dakota
 46135,"Yankton County, South Dakota",South Dakota
 46137,"Ziebach County, South Dakota",South Dakota
-46999,"Unknown Or Undefined, South Dakota",South Dakota
 47001,"Anderson County, Tennessee",Tennessee
 47003,"Bedford County, Tennessee",Tennessee
 47005,"Benton County, Tennessee",Tennessee
@@ -2501,6 +2474,7 @@ area_fips,area_title,state_name
 47089,"Jefferson County, Tennessee",Tennessee
 47091,"Johnson County, Tennessee",Tennessee
 47093,"Knox County, Tennessee",Tennessee
+47095,"Lake County, Tennessee",Tennessee
 47097,"Lauderdale County, Tennessee",Tennessee
 47099,"Lawrence County, Tennessee",Tennessee
 47101,"Lewis County, Tennessee",Tennessee
@@ -2548,7 +2522,6 @@ area_fips,area_title,state_name
 47185,"White County, Tennessee",Tennessee
 47187,"Williamson County, Tennessee",Tennessee
 47189,"Wilson County, Tennessee",Tennessee
-47999,"Unknown Or Undefined, Tennessee",Tennessee
 48001,"Anderson County, Texas",Texas
 48003,"Andrews County, Texas",Texas
 48005,"Angelina County, Texas",Texas
@@ -2670,6 +2643,7 @@ area_fips,area_title,state_name
 48237,"Jack County, Texas",Texas
 48239,"Jackson County, Texas",Texas
 48241,"Jasper County, Texas",Texas
+48243,"Jeff Davis County, Texas",Texas
 48245,"Jefferson County, Texas",Texas
 48247,"Jim Hogg County, Texas",Texas
 48249,"Jim Wells County, Texas",Texas
@@ -2679,6 +2653,7 @@ area_fips,area_title,state_name
 48257,"Kaufman County, Texas",Texas
 48259,"Kendall County, Texas",Texas
 48261,"Kenedy County, Texas",Texas
+48263,"Kent County, Texas",Texas
 48265,"Kerr County, Texas",Texas
 48267,"Kimble County, Texas",Texas
 48269,"King County, Texas",Texas
@@ -2800,7 +2775,6 @@ area_fips,area_title,state_name
 48503,"Young County, Texas",Texas
 48505,"Zapata County, Texas",Texas
 48507,"Zavala County, Texas",Texas
-48999,"Unknown Or Undefined, Texas",Texas
 49001,"Beaver County, Utah",Utah
 49003,"Box Elder County, Utah",Utah
 49005,"Cache County, Utah",Utah
@@ -2844,7 +2818,6 @@ area_fips,area_title,state_name
 50023,"Washington County, Vermont",Vermont
 50025,"Windham County, Vermont",Vermont
 50027,"Windsor County, Vermont",Vermont
-50999,"Unknown Or Undefined, Vermont",Vermont
 51001,"Accomack County, Virginia",Virginia
 51003,"Albemarle County, Virginia",Virginia
 51005,"Alleghany County, Virginia",Virginia
@@ -2957,6 +2930,7 @@ area_fips,area_title,state_name
 51650,"Hampton City, Virginia",Virginia
 51660,"Harrisonburg City, Virginia",Virginia
 51670,"Hopewell City, Virginia",Virginia
+51678,"Lexington City, Virginia",Virginia
 51680,"Lynchburg City, Virginia",Virginia
 51683,"Manassas City, Virginia",Virginia
 51685,"Manassas Park City, Virginia",Virginia
@@ -2977,7 +2951,6 @@ area_fips,area_title,state_name
 51820,"Waynesboro City, Virginia",Virginia
 51830,"Williamsburg City, Virginia",Virginia
 51840,"Winchester City, Virginia",Virginia
-51999,"Unknown Or Undefined, Virginia",Virginia
 53001,"Adams County, Washington",Washington
 53003,"Asotin County, Washington",Washington
 53005,"Benton County, Washington",Washington
@@ -3017,7 +2990,6 @@ area_fips,area_title,state_name
 53073,"Whatcom County, Washington",Washington
 53075,"Whitman County, Washington",Washington
 53077,"Yakima County, Washington",Washington
-53999,"Unknown Or Undefined, Washington",Washington
 54001,"Barbour County, West Virginia",West Virginia
 54003,"Berkeley County, West Virginia",West Virginia
 54005,"Boone County, West Virginia",West Virginia
@@ -3072,7 +3044,6 @@ area_fips,area_title,state_name
 54105,"Wirt County, West Virginia",West Virginia
 54107,"Wood County, West Virginia",West Virginia
 54109,"Wyoming County, West Virginia",West Virginia
-54999,"Unknown Or Undefined, West Virginia",West Virginia
 55001,"Adams County, Wisconsin",Wisconsin
 55003,"Ashland County, Wisconsin",Wisconsin
 55005,"Barron County, Wisconsin",Wisconsin
@@ -3145,7 +3116,6 @@ area_fips,area_title,state_name
 55137,"Waushara County, Wisconsin",Wisconsin
 55139,"Winnebago County, Wisconsin",Wisconsin
 55141,"Wood County, Wisconsin",Wisconsin
-55999,"Unknown Or Undefined, Wisconsin",Wisconsin
 56001,"Albany County, Wyoming",Wyoming
 56003,"Big Horn County, Wyoming",Wyoming
 56005,"Campbell County, Wyoming",Wyoming
@@ -3169,73 +3139,3 @@ area_fips,area_title,state_name
 56041,"Uinta County, Wyoming",Wyoming
 56043,"Washakie County, Wyoming",Wyoming
 56045,"Weston County, Wyoming",Wyoming
-56999,"Unknown Or Undefined, Wyoming",Wyoming
-72001,"Adjuntas Municipio, Puerto Rico",Puerto Rico
-72003,"Aguada Municipio, Puerto Rico",Puerto Rico
-72005,"Aguadilla Municipio, Puerto Rico",Puerto Rico
-72007,"Aguas Buenas Municipio, Puerto Rico",Puerto Rico
-72009,"Aibonito Municipio, Puerto Rico",Puerto Rico
-72011,"Anasco Municipio, Puerto Rico",Puerto Rico
-72013,"Arecibo Municipio, Puerto Rico",Puerto Rico
-72017,"Barceloneta Municipio, Puerto Rico",Puerto Rico
-72019,"Barranquitas Municipio, Puerto Rico",Puerto Rico
-72021,"Bayamon Municipio, Puerto Rico",Puerto Rico
-72023,"Cabo Rojo Municipio, Puerto Rico",Puerto Rico
-72025,"Caguas Municipio, Puerto Rico",Puerto Rico
-72027,"Camuy Municipio, Puerto Rico",Puerto Rico
-72029,"Canovanas Municipio, Puerto Rico",Puerto Rico
-72031,"Carolina Municipio, Puerto Rico",Puerto Rico
-72033,"Catano Municipio, Puerto Rico",Puerto Rico
-72035,"Cayey Municipio, Puerto Rico",Puerto Rico
-72037,"Ceiba Municipio, Puerto Rico",Puerto Rico
-72041,"Cidra Municipio, Puerto Rico",Puerto Rico
-72043,"Coamo Municipio, Puerto Rico",Puerto Rico
-72045,"Comerio Municipio, Puerto Rico",Puerto Rico
-72047,"Corozal Municipio, Puerto Rico",Puerto Rico
-72051,"Dorado Municipio, Puerto Rico",Puerto Rico
-72054,"Florida Municipio, Puerto Rico",Puerto Rico
-72055,"Guinica Municipio, Puerto Rico",Puerto Rico
-72057,"Guayama Municipio, Puerto Rico",Puerto Rico
-72059,"Guayanilla Municipio, Puerto Rico",Puerto Rico
-72061,"Guaynabo Municipio, Puerto Rico",Puerto Rico
-72063,"Gurabo Municipio, Puerto Rico",Puerto Rico
-72065,"Hatillo Municipio, Puerto Rico",Puerto Rico
-72067,"Hormigueros Municipio, Puerto Rico",Puerto Rico
-72069,"Humacao Municipio, Puerto Rico",Puerto Rico
-72071,"Isabela Municipio, Puerto Rico",Puerto Rico
-72073,"Jayuya Municipio, Puerto Rico",Puerto Rico
-72075,"Juana Diaz Municipio, Puerto Rico",Puerto Rico
-72077,"Juncos Municipio, Puerto Rico",Puerto Rico
-72079,"Lajas Municipio, Puerto Rico",Puerto Rico
-72081,"Lares Municipio, Puerto Rico",Puerto Rico
-72085,"Las Piedras Municipio, Puerto Rico",Puerto Rico
-72087,"Loiza Municipio, Puerto Rico",Puerto Rico
-72091,"Manati Municipio, Puerto Rico",Puerto Rico
-72097,"Mayaguez Municipio, Puerto Rico",Puerto Rico
-72099,"Moca Municipio, Puerto Rico",Puerto Rico
-72101,"Morovis Municipio, Puerto Rico",Puerto Rico
-72103,"Naguabo Municipio, Puerto Rico",Puerto Rico
-72105,"Naranjito Municipio, Puerto Rico",Puerto Rico
-72107,"Orocovis Municipio, Puerto Rico",Puerto Rico
-72111,"Penuelas Municipio, Puerto Rico",Puerto Rico
-72113,"Ponce Municipio, Puerto Rico",Puerto Rico
-72115,"Quebradillas Municipio, Puerto Rico",Puerto Rico
-72119,"Rio Grande Municipio, Puerto Rico",Puerto Rico
-72123,"Salinas Municipio, Puerto Rico",Puerto Rico
-72125,"San Germin Municipio, Puerto Rico",Puerto Rico
-72127,"San Juan Municipio, Puerto Rico",Puerto Rico
-72129,"San Lorenzo Municipio, Puerto Rico",Puerto Rico
-72131,"San Sebastian Municipio, Puerto Rico",Puerto Rico
-72133,"Santa Isabel Municipio, Puerto Rico",Puerto Rico
-72135,"Toa Alta Municipio, Puerto Rico",Puerto Rico
-72137,"Toa Baja Municipio, Puerto Rico",Puerto Rico
-72139,"Trujillo Alto Municipio, Puerto Rico",Puerto Rico
-72143,"Vega Alta Municipio, Puerto Rico",Puerto Rico
-72145,"Vega Baja Municipio, Puerto Rico",Puerto Rico
-72147,"Vieques Municipio, Puerto Rico",Puerto Rico
-72149,"Villalba Municipio, Puerto Rico",Puerto Rico
-72153,"Yauco Municipio, Puerto Rico",Puerto Rico
-72999,"Unknown Or Undefined, Puerto Rico",Puerto Rico
-78010,"St. Croix, Virgin Islands",Virgin Islands
-78020,"St. John, Virgin Islands",Virgin Islands
-78030,"St. Thomas, Virgin Islands",Virgin Islands
