@@ -19,6 +19,7 @@ Fixes from commercial teardown:
     Mixed/Shelf-Stable Foodstuffs from Meat/Seafood & Ag Perishables).
 """
 
+import os
 import zipfile
 from pathlib import Path
 
@@ -26,9 +27,7 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-SCRATCH_ZIP = Path(
-    r"C:\Users\habib\.gemini\antigravity\brain\06215918-3155-4ac5-b41f-174584528121\scratch\FAF5.7.1_2018-2024.zip"
-)
+SCRATCH_ZIP = Path(os.environ.get("FAF_ZIP_PATH", HERE / "FAF5.7.1_2018-2024.zip"))
 LOCAL_CSV = HERE / "FAF5.7.1_2018-2024.csv"
 
 YEARS = [2018, 2019, 2020, 2021, 2022, 2023, 2024]
@@ -81,7 +80,11 @@ def main():
             sub["dms_dest"] = sub["dms_dest"].str.zfill(3)
             sub["sctg2"] = sub["sctg2"].str.zfill(2)
             sub["dms_mode"] = sub["dms_mode"].str.strip()
-            sub["flow_type"] = np.where(sub["trade_type"] == "3", "export_staging", "dom_import")
+            sub["flow_type"] = np.select(
+                [sub["trade_type"] == "1", sub["trade_type"] == "2"],
+                ["domestic", "import"],
+                default="export_staging",
+            )
             sub["is_interzone"] = (sub["dms_orig"] != sub["dms_dest"]).astype(int)
 
             grp_cols = ["dms_dest", "sctg2", "dms_mode", "flow_type", "is_interzone"]

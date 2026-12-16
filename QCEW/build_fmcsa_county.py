@@ -7,11 +7,11 @@ GROUP BY aggregations by (phy_state, phy_cnty), then joins and cleans
 in Pandas to produce a compact county-level table (~3,100 rows, <0.2 MB)
 for Azure MySQL.
 
-Captures:
-  - active_carriers       (all active US carriers, incl. owner-operators)
-  - owner_op_carriers     (single-truck carriers, power_units = 1)
+Captures active FOR-HIRE freight carriers (classdef LIKE '%AUTHORIZED FOR HIRE%'):
+  - forhire_carriers      (active US authorized for-hire carriers, 1-20,000 power units)
+  - owner_op_carriers     (single-truck for-hire owner-operators, power_units = 1)
   - total_power_units, fmcsa_drivers, fmcsa_cdl_drivers
-  - new_carriers_2023, new_carriers_2024, new_carriers_2025
+  - new_carriers_2023, new_carriers_2024, new_carriers_2025 (bounded calendar-year entries)
   - cold_food_carriers, intermodal_carriers
 """
 
@@ -69,11 +69,21 @@ def main():
     dim_county = pd.read_csv(OUT_DIR / "dim_county.csv", dtype={"area_fips": str})
     valid_fips = set(dim_county["area_fips"].str.zfill(5))
 
-    base_where = "status_code='A' AND phy_country='US'"
-    print("1. Querying FMCSA active carriers & drivers by county...")
+    # Filter strictly to active US authorized for-hire carriers with valid fleet size (1..20,000),
+    # excluding private-property-only fleets and MCS-150 GVWR-weight typos (e.g., 20,000 lbs
+    # entered as power_units by 1-4 driver firms).
+    forhire_scope = (
+        "phy_country='US' "
+        "AND power_units::number BETWEEN 1 AND 20000 "
+        "AND classdef like '%AUTHORIZED FOR HIRE%' "
+        "AND (power_units::number <= 25 OR (total_drivers::number > 0 AND power_units::number <= total_drivers::number * 10))"
+    )
+    base_where = f"status_code='A' AND {forhire_scope}"
+
+    print("1. Querying FMCSA active for-hire carriers & drivers by county...")
     base = to_area_fips(
         query_soql(
-            "phy_state,phy_cnty,count(*) as active_carriers,"
+            "phy_state,phy_cnty,count(*) as forhire_carriers,"
             "sum(power_units::number) as total_power_units,"
             "sum(total_drivers::number) as fmcsa_drivers,"
             "sum(total_cdl::number) as fmcsa_cdl_drivers",
@@ -81,11 +91,13 @@ def main():
         )
     )
 
+    # New-carrier slices drop status_code='A' so carriers that opened and later closed
+    # still count as entries, and bound every year symmetrically (incl. < 20260101 for 2025).
     slices = [
-        ("owner_op_carriers", f"{base_where} AND power_units='1'"),
-        ("new_carriers_2023", f"{base_where} AND add_date >= '20230101' AND add_date < '20240101'"),
-        ("new_carriers_2024", f"{base_where} AND add_date >= '20240101' AND add_date < '20250101'"),
-        ("new_carriers_2025", f"{base_where} AND add_date >= '20250101'"),
+        ("owner_op_carriers", f"{base_where} AND power_units::number = 1"),
+        ("new_carriers_2023", f"{forhire_scope} AND add_date >= '20230101' AND add_date < '20240101'"),
+        ("new_carriers_2024", f"{forhire_scope} AND add_date >= '20240101' AND add_date < '20250101'"),
+        ("new_carriers_2025", f"{forhire_scope} AND add_date >= '20250101' AND add_date < '20260101'"),
         ("cold_food_carriers", f"{base_where} AND crgo_coldfood='X'"),
         ("intermodal_carriers", f"{base_where} AND crgo_intermodal='X'"),
     ]
@@ -111,12 +123,36 @@ def main():
         .reset_index(drop=True)
     )
 
+    # Order columns cleanly to match SQL schema
+    col_order = [
+        "area_fips", "forhire_carriers", "owner_op_carriers", "total_power_units",
+        "fmcsa_drivers", "fmcsa_cdl_drivers", "new_carriers_2023",
+        "new_carriers_2024", "new_carriers_2025", "cold_food_carriers",
+        "intermodal_carriers",
+    ]
+    merged = merged[col_order]
+
     out_path = OUT_DIR / "fact_fmcsa_county.csv"
     merged.to_csv(out_path, index=False)
     print(
         f"2. Wrote {out_path.name}: {len(merged):,} counties, "
-        f"{merged['active_carriers'].sum():,} active carriers, "
+        f"{merged['forhire_carriers'].sum():,} active for-hire carriers, "
         f"{merged['owner_op_carriers'].sum():,} owner-ops ({out_path.stat().st_size / 1024:.1f} KB)"
+    )
+    print(
+        f"   New for-hire entries: 2023={merged['new_carriers_2023'].sum():,}, "
+        f"2024={merged['new_carriers_2024'].sum():,}, "
+        f"2025={merged['new_carriers_2025'].sum():,}"
+    )
+
+    # Sanity audit: top 10 counties by power units per for-hire carrier
+    chk = merged.merge(dim_county[["area_fips", "area_title"]], on="area_fips", how="left")
+    chk["pu_per_carrier"] = chk["total_power_units"] / chk["forhire_carriers"].replace(0, pd.NA)
+    print("\nTop 10 counties by power units per carrier:")
+    print(
+        chk.nlargest(10, "pu_per_carrier")[
+            ["area_fips", "area_title", "forhire_carriers", "total_power_units", "pu_per_carrier"]
+        ].round(1).to_string(index=False)
     )
 
 

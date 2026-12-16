@@ -101,7 +101,8 @@ Open PowerShell in this folder. If `python` is not recognized, set the full
 path to your Python executable:
 
 ```powershell
-$python = 'C:\Users\Lenovo\AppData\Local\Python\pythoncore-3.14-64\python.exe'
+$python = '.\.venv\Scripts\python.exe'
+$env:FAF_ZIP_PATH = 'path\to\FAF5.7.1_2018-2024.zip'
 ```
 
 ### Prepare the CSV files

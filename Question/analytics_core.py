@@ -121,11 +121,18 @@ def compute_metro_panel(
     fmcsa = tables["fmcsa"]
 
     # 1. Freight aggregation
+    # Inbound = domestic inter-zone + ALL foreign imports arriving at gateways
+    # (same-zone imports like LA, Northern NJ, Houston have orig==dest).
     f_sub = faf[faf["year"].isin([start_yr, end_yr]) & faf["dms_mode"].isin(modes)].copy()
-    if not include_export_staging:
-        f_sub = f_sub[f_sub["flow_type"] == "dom_import"]
     if interzone_only:
-        f_sub = f_sub[f_sub["is_interzone"] == 1]
+        inbound_mask = ((f_sub["flow_type"] == "domestic") & (f_sub["is_interzone"] == 1)) | (
+            f_sub["flow_type"] == "import"
+        )
+    else:
+        inbound_mask = f_sub["flow_type"].isin(["domestic", "import"])
+    if include_export_staging:
+        inbound_mask = inbound_mask | (f_sub["flow_type"] == "export_staging")
+    f_sub = f_sub[inbound_mask].copy()
 
     f_sub = f_sub.merge(sctg[["sctg2", "storage_class"]], on="sctg2", how="left")
     if warehousable_only:
@@ -183,12 +190,22 @@ def compute_metro_panel(
         * 100.0
     )
 
-    # 3. 6-digit refrigerated warehousing (493120) & CDL trade schools (611519) & FMCSA context
-    q_extra = (
-        qcew[(qcew["year"] == end_yr) & (qcew["industry_code"].isin(["493110", "493120", "611519"]))]
-        .merge(xwalk[["area_fips", "faf_zone"]], on="area_fips", how="left")
-        .pivot_table(index="faf_zone", columns="industry_code", values="annual_avg_emplvl", aggfunc="sum", fill_value=0.0)
+    # 3. 6-digit refrigerated warehousing (493120) w/ county reporting coverage,
+    # technical/trade schools (611519), & FMCSA for-hire carrier context
+    q_cold_all = qcew[(qcew["year"] == end_yr) & (qcew["industry_code"] == "493120")].merge(
+        xwalk[["area_fips", "faf_zone"]], on="area_fips", how="left"
     )
+    q_cold_rep = q_cold_all[(q_cold_all["is_suppressed"] == 0) & q_cold_all["annual_avg_emplvl"].notna()]
+    cold_emp_series = q_cold_rep.groupby("faf_zone")["annual_avg_emplvl"].sum()
+    cold_rep_cnt = q_cold_rep.groupby("faf_zone")["area_fips"].nunique()
+    zone_total_cnt = xwalk.groupby("faf_zone")["area_fips"].nunique()
+    naics22_jump_cnt = (
+        q_sub[(q_sub["year"] == end_yr) & (q_sub["is_naics22_jump"] == 1)]
+        .merge(xwalk[["area_fips", "faf_zone"]], on="area_fips", how="left")
+        .groupby("faf_zone")["area_fips"]
+        .nunique()
+    )
+
     q_schools = (
         qcew[(qcew["year"] == end_yr) & (qcew["industry_code"] == "611519")]
         .merge(xwalk[["area_fips", "faf_zone"]], on="area_fips", how="left")
@@ -197,7 +214,7 @@ def compute_metro_panel(
     fmcsa_zone = (
         fmcsa.merge(xwalk[["area_fips", "faf_zone"]], on="area_fips", how="left")
         .groupby("faf_zone", as_index=True)[
-            ["active_carriers", "owner_op_carriers", "fmcsa_drivers", "fmcsa_cdl_drivers", "new_carriers_2024"]
+            ["forhire_carriers", "owner_op_carriers", "fmcsa_drivers", "fmcsa_cdl_drivers", "new_carriers_2024"]
         ]
         .sum()
     )
@@ -263,10 +280,10 @@ def compute_metro_panel(
     df["rail_intermodal_share_pct"] = np.where(
         df["tons_k_end"] > 0, df["rail_intermodal_tons_k"] / df["tons_k_end"] * 100.0, 0.0
     )
-    if "493120" in q_extra.columns:
-        df["cold_wh_emp"] = q_extra["493120"].reindex(df.index).fillna(0.0)
-    else:
-        df["cold_wh_emp"] = 0.0
+    df["cold_wh_emp"] = cold_emp_series.reindex(df.index).fillna(0.0)
+    df["cold_wh_rep_counties"] = cold_rep_cnt.reindex(df.index).fillna(0).astype(int)
+    df["zone_total_counties"] = zone_total_cnt.reindex(df.index).fillna(0).astype(int)
+    df["naics22_jump_counties"] = naics22_jump_cnt.reindex(df.index).fillna(0).astype(int)
     df["trade_school_sites"] = q_schools.reindex(df.index).fillna(0.0)
     df = df.join(fmcsa_zone, how="left")
 

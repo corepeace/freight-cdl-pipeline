@@ -26,12 +26,12 @@ def main():
 
     est_chg = us.loc[2025, "estabs_idx"] - 100.0
     job_chg = us.loc[2025, "jobs_idx"] - 100.0
-    total_carriers = int(fmcsa["active_carriers"].sum())
+    total_carriers = int(fmcsa["forhire_carriers"].sum())
     owner_ops = int(fmcsa["owner_op_carriers"].sum())
 
     print("=== 06. CANONICAL BALANCED TRUCKING PANEL (NAICS 484, 2018-2025) ===")
     print(us.round(1).to_string())
-    print(f"\nFMCSA active carriers: {total_carriers:,} | single-truck owner-operators: {owner_ops:,} ({owner_ops/total_carriers*100:.1f}%)")
+    print(f"\nFMCSA active for-hire carriers: {total_carriers:,} | single-truck owner-operators: {owner_ops:,} ({owner_ops/total_carriers*100:.1f}%)")
 
     fig, ax = plt.subplots(figsize=(10.5, 6.2))
     ax.plot(us.index, us["estabs_idx"], marker="o", linewidth=3, color="#6D28D9", label="Employer trucking sites (NAICS 484)")
@@ -43,8 +43,8 @@ def main():
     ax.text(
         0.02, 0.78,
         f"Average site shrank: {us.loc[2018,'avg_size']:.1f} → {us.loc[2025,'avg_size']:.1f} workers\n"
-        f"Plus {owner_ops:,} FMCSA single-truck owner-operators\n"
-        f"({owner_ops/total_carriers*100:.0f}% of {total_carriers:,} active USDOT carriers)",
+        f"Plus {owner_ops:,} FMCSA for-hire single-truck owner-ops\n"
+        f"({owner_ops/total_carriers*100:.0f}% of {total_carriers:,} active for-hire USDOT carriers)",
         transform=ax.transAxes, fontsize=9.5,
         bbox={"boxstyle": "round,pad=0.4", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1"},
     )

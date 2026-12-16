@@ -27,7 +27,7 @@ WITH qcew_balanced AS (
 fmcsa_reg AS (
     SELECT
         x.faf_region_id,
-        SUM(m.active_carriers)   AS fmcsa_active_carriers,
+        SUM(m.forhire_carriers)  AS fmcsa_forhire_carriers,
         SUM(m.owner_op_carriers) AS fmcsa_owner_ops
     FROM fact_fmcsa_county m
     JOIN xwalk_region_county x ON x.area_fips = m.area_fips
@@ -35,7 +35,7 @@ fmcsa_reg AS (
 )
 SELECT
     qb.*,
-    fm.fmcsa_active_carriers,
+    fm.fmcsa_forhire_carriers,
     fm.fmcsa_owner_ops
 FROM qcew_balanced qb
 LEFT JOIN fmcsa_reg fm ON fm.faf_region_id = qb.faf_region_id

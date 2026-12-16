@@ -92,7 +92,7 @@ CREATE TABLE fact_faf (
     dms_dest        VARCHAR(10)   NOT NULL,
     sctg2           VARCHAR(2)    NOT NULL,
     dms_mode        VARCHAR(2)    NOT NULL,       -- 1=Truck, 2=Rail, 5=Intermodal
-    flow_type       VARCHAR(20)   NOT NULL,       -- dom_import vs. export_staging
+    flow_type       VARCHAR(20)   NOT NULL,       -- domestic, import, export_staging
     is_interzone    TINYINT(1)    NOT NULL,       -- 1=inter-zone inbound, 0=local intra-zone
     year            SMALLINT      NOT NULL,
     tons_thousand   DECIMAL(14,4) NOT NULL,
@@ -106,7 +106,7 @@ CREATE TABLE fact_faf (
 
 CREATE TABLE fact_fmcsa_county (
     area_fips           CHAR(5) PRIMARY KEY,
-    active_carriers     INT     NOT NULL,
+    forhire_carriers    INT     NOT NULL,
     owner_op_carriers   INT     NOT NULL,
     total_power_units   INT     NOT NULL,
     fmcsa_drivers       INT     NOT NULL,

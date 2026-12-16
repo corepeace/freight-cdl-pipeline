@@ -38,8 +38,8 @@ freight AS (
         SUM(CASE WHEN f.dms_mode IN ('2','5') THEN f.tons_thousand ELSE 0 END) AS rail_intermodal_tons_k
     FROM fact_faf f
     JOIN dim_sctg s ON s.sctg2 = f.sctg2
-    WHERE f.flow_type = 'dom_import'
-      AND f.is_interzone = 1
+    WHERE ((f.flow_type = 'domestic' AND f.is_interzone = 1)
+       OR f.flow_type = 'import')
       AND s.storage_class <> 'Bulk (non-warehouse)'
       AND f.year IN (2018, 2024)
     GROUP BY f.dms_dest, f.year

@@ -16,6 +16,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+from fpdf import FPDF
 
 ROOT = Path(__file__).resolve().parent
 QUESTION_DIR = ROOT / "Question"
@@ -199,7 +200,14 @@ st.sidebar.caption("Real estate rent & CapEx vary by broker quote; edit assumpti
 dc_sqft = st.sidebar.slider("Warehouse Size (sq ft)", 100_000, 600_000, 250_000, 25_000)
 rev_per_sqft = st.sidebar.slider("Revenue at Full Capacity ($/sq ft/yr)", 12.0, 28.0, 19.0, 0.5)
 lease_opex_sqft = st.sidebar.slider("Rent + Fixed OpEx excl. Labor ($/sq ft/yr)", 6.0, 16.0, 9.8, 0.2)
-headcount = st.sidebar.slider("On-Site Workforce Needed (headcount)", 30, 250, 85, 5)
+headcount = st.sidebar.slider(
+    "On-Site Workforce Needed (headcount at 90% util)",
+    30,
+    250,
+    85,
+    5,
+    help="Staff needed at 90% utilization (25% supervisors/maintenance fixed + 75% scales with volume).",
+)
 local_wage_k = st.sidebar.slider(
     "Annual Loaded Wage per Worker ($K/yr)",
     40.0,
@@ -208,12 +216,14 @@ local_wage_k = st.sidebar.slider(
     1.0,
     help="Defaults to ~1.15x local BLS avg pay (including benefits/payroll tax) for the Focus Market.",
 )
+wage_premium_pct = st.sidebar.slider("Tight-market wage premium (%)", 0, 12, 6, 1)
 capex_m = st.sidebar.slider("Year-0 Racking & Fit-Out CapEx ($M)", 0.5, 8.0, 2.5, 0.25)
 ramp_months = st.sidebar.slider("Year-1 Utilization Ramp-Up (months)", 0, 12, 6, 1)
-shortlist_util = st.sidebar.slider("Tight Market Steady Utilization (%)", 70, 98, 90, 1)
-avoid_util = st.sidebar.slider("Oversupplied Market Utilization (%)", 50, 88, 72, 1)
+shortlist_util = st.sidebar.slider("Scenario A utilization (%)", 70, 98, 90, 1)
+avoid_util = st.sidebar.slider("Scenario B utilization (%)", 50, 88, 72, 1)
 avoid_disc = st.sidebar.slider("Oversupplied Rate Discount (%)", 0, 15, 6, 1)
 discount_rate = st.sidebar.slider("Discount Rate / WACC (%)", 5.0, 12.0, 8.0, 0.5)
+st.sidebar.caption("Utilization levels above are editable scenario assumptions, not derived from freight or labor data.")
 
 
 # ---------------------------------------------------------------------------
@@ -237,9 +247,10 @@ def build_market_memo(row: pd.Series, cnty_sub: pd.DataFrame) -> str:
         "## 2. Staffing & Carrier Market Signals",
         f"- **Workload Intensity:** {row['tons_per_worker_end']:,.0f} tons/worker ({row['tons_per_worker_chg_pct']:+.1f}% vs. {yr_start})",
         f"- **BLS Real Avg Pay Change (CPI-U adjusted):** {row['real_pay_growth_pct']:+.1f}% ({yr_end} nominal avg pay: ${row['avg_pay_end']:,.0f}/yr)",
-        f"- **Cold-Storage Footprint (BLS NAICS 493120):** {row['cold_wh_emp']:,.0f} jobs",
-        f"- **CDL / Technical Trade School Sites (NAICS 611519):** {row['trade_school_sites']:,.0f} sites",
-        f"- **FMCSA Active Carriers:** {row['active_carriers']:,.0f} carriers ({row['owner_op_carriers']:,.0f} single-truck owner-operators)",
+        f"- **Refrigerated Warehousing (BLS NAICS 493120):** {row['cold_wh_emp']:,.0f} jobs "
+        f"({int(row['cold_wh_rep_counties'])} of {int(row['zone_total_counties'])} counties reporting)",
+        f"- **Technical & trade schools (NAICS 611519, includes CDL):** {row['trade_school_sites']:,.0f} sites",
+        f"- **FMCSA Active For-Hire Carriers:** {row['forhire_carriers']:,.0f} carriers ({row['owner_op_carriers']:,.0f} single-truck owner-operators)",
         f"- **Balanced-Panel Establishment Coverage:** {row['coverage_pct']:.1f}%",
         "",
         "## 3. County Footprint Summary",
@@ -251,7 +262,7 @@ def build_market_memo(row: pd.Series, cnty_sub: pd.DataFrame) -> str:
             lines.append(
                 f"- **{cr['area_title']} ({cr['area_fips']})**: {cr['emp_end']:,.0f} jobs "
                 f"({cr['emp_log_chg']:+.1f} log pts), Avg Pay ${cr['pay_end']:,.0f}, "
-                f"{cr['active_carriers']:,.0f} active FMCSA carriers"
+                f"{cr['forhire_carriers']:,.0f} for-hire FMCSA carriers"
             )
     lines += [
         "",
@@ -259,6 +270,38 @@ def build_market_memo(row: pd.Series, cnty_sub: pd.DataFrame) -> str:
         "*Generated from Warehouse Site Check (FAF5.7.1 + BLS QCEW + BLS CPI-U + DOT FMCSA Census, Azure MySQL).*",
     ]
     return "\n".join(lines)
+
+
+def build_market_memo_pdf(memo_md: str) -> bytes:
+    """Render the Markdown market memo into a clean formatted PDF via fpdf2."""
+    pdf = FPDF()
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
+    clean_map = {"–": "-", "—": "--", "−": "-", "→": "->", "≥": ">=", "≤": "<=", "•": "*", "★": "*", "Δ": "Chg"}
+
+    def _safe(s: str) -> str:
+        for k, v in clean_map.items():
+            s = s.replace(k, v)
+        return s.replace("**", "").encode("latin-1", errors="replace").decode("latin-1")
+
+    for raw in memo_md.splitlines():
+        line = _safe(raw.strip())
+        if not line or line == "---":
+            pdf.ln(3)
+            continue
+        pdf.set_x(pdf.l_margin)
+        if line.startswith("# "):
+            pdf.set_font("Helvetica", "B", 14)
+            pdf.multi_cell(pdf.epw, 8, line[2:])
+            pdf.ln(2)
+        elif line.startswith("## "):
+            pdf.set_font("Helvetica", "B", 11)
+            pdf.ln(2)
+            pdf.multi_cell(pdf.epw, 7, line[3:])
+        else:
+            pdf.set_font("Helvetica", "", 10)
+            pdf.multi_cell(pdf.epw, 5.5, line)
+    return bytes(pdf.output())
 
 
 # ---------------------------------------------------------------------------
@@ -277,20 +320,24 @@ def compute_lease_npv(
 ) -> tuple[float, float, float]:
     """Return (10-yr NPV $M, steady EBITDA $M/yr, breakeven utilization %)."""
     sqft_m = dc_sqft
-    annual_payroll = workers * (wage_k * 1000.0)
-    fixed_cost = sqft_m * lease_sqft + annual_payroll
+    core_share = 0.25  # supervisors, maintenance: fixed
+    annual_payroll = workers * (wage_k * 1000.0) * (core_share + (1.0 - core_share) * util_pct / 90.0)
+    fixed_lease = sqft_m * lease_sqft
+    core_payroll = workers * (wage_k * 1000.0) * core_share
+    var_payroll_at_100 = workers * (wage_k * 1000.0) * (1.0 - core_share) * (100.0 / 90.0)
     eff_rev_at_100 = sqft_m * rev_sqft * (1.0 - price_disc_pct / 100.0)
-    breakeven_util = (fixed_cost / eff_rev_at_100 * 100.0) if eff_rev_at_100 > 0 else 999.0
+    contrib_at_100 = eff_rev_at_100 - var_payroll_at_100
+    breakeven_util = ((fixed_lease + core_payroll) / contrib_at_100 * 100.0) if contrib_at_100 > 0 else 999.0
 
     steady_rev = eff_rev_at_100 * (util_pct / 100.0)
-    steady_ebitda = steady_rev - fixed_cost
+    steady_ebitda = steady_rev - (fixed_lease + annual_payroll)
 
     # Year-1 ramp penalty: linearly ramp from 30% of steady utilization to 100% over ramp_mo
     if ramp_mo > 0:
         avg_ramp_factor = ((12 - ramp_mo) * 1.0 + ramp_mo * 0.65) / 12.0
     else:
         avg_ramp_factor = 1.0
-    yr1_ebitda = steady_rev * avg_ramp_factor - fixed_cost
+    yr1_ebitda = steady_rev * avg_ramp_factor - (fixed_lease + annual_payroll)
 
     r = wacc_pct / 100.0
     pv = -init_capex_m * 1e6 + yr1_ebitda / ((1.0 + r) ** 1)
@@ -347,10 +394,10 @@ k5.metric(
 # 4. FOUR PLAIN-LANGUAGE DECISION TABS
 # ---------------------------------------------------------------------------
 tab1, tab2, tab3, tab4 = st.tabs([
-    "1️⃣ Which markets?",
-    "2️⃣ Can you staff it?",
-    "3️⃣ What should you build?",
-    "4️⃣ Drivers and economics",
+    "Which markets?",
+    "Can you staff it?",
+    "What should you build?",
+    "Drivers and economics",
 ])
 
 TIER_COLORS = {
@@ -492,16 +539,25 @@ with tab1:
             how="left",
         )
         memo_md = build_market_memo(focus_row, focus_cnty)
-        col_dl1, col_dl2 = st.columns([1, 2])
+        memo_pdf = build_market_memo_pdf(memo_md)
+        col_dl1, col_dl2, col_dl3 = st.columns([1, 1, 2])
+        safe_slug = focus_row["faf_name"].split(" (")[0].replace(" ", "_").replace(",", "")
+        short_city = focus_row["faf_name"].split(" (")[0]
         with col_dl1:
-            safe_slug = focus_row["faf_name"].split(" (")[0].replace(" ", "_").replace(",", "")
             st.download_button(
-                label=f"📄 Download Market Memo ({focus_row['faf_name'].split(' (')[0]})",
+                label=f"📄 Download PDF Memo ({short_city})",
+                data=memo_pdf,
+                file_name=f"market_memo_{safe_slug}_{yr_start}_{yr_end}.pdf",
+                mime="application/pdf",
+            )
+        with col_dl2:
+            st.download_button(
+                label="📝 Download Markdown Memo",
                 data=memo_md,
                 file_name=f"market_memo_{safe_slug}_{yr_start}_{yr_end}.md",
                 mime="text/markdown",
             )
-        with col_dl2:
+        with col_dl3:
             with st.expander("Preview Market Memo before downloading"):
                 st.markdown(memo_md)
 
@@ -558,7 +614,7 @@ with tab2:
                 "real_pay_growth_pct",
                 "tons_per_worker_chg_pct",
                 "trade_school_sites",
-                "active_carriers",
+                "forhire_carriers",
                 "owner_op_carriers",
             ]
         ].rename(
@@ -567,8 +623,8 @@ with tab2:
                 "avg_pay_end": f"{yr_end} Avg Pay",
                 "real_pay_growth_pct": "Real Pay Δ",
                 "tons_per_worker_chg_pct": "Load/Worker Δ",
-                "trade_school_sites": "CDL/Trade Sites",
-                "active_carriers": "FMCSA Carriers",
+                "trade_school_sites": "Tech & Trade Schools (CDL incl.)",
+                "forhire_carriers": "FMCSA For-Hire Carriers",
                 "owner_op_carriers": "Owner-Ops",
             }
         )
@@ -578,8 +634,8 @@ with tab2:
                     f"{yr_end} Avg Pay": "${:,.0f}",
                     "Real Pay Δ": "{:+.1f}%",
                     "Load/Worker Δ": "{:+.1f}%",
-                    "CDL/Trade Sites": "{:,.0f}",
-                    "FMCSA Carriers": "{:,.0f}",
+                    "Tech & Trade Schools (CDL incl.)": "{:,.0f}",
+                    "FMCSA For-Hire Carriers": "{:,.0f}",
                     "Owner-Ops": "{:,.0f}",
                 }
             ),
@@ -604,8 +660,8 @@ with tab2:
         )
         c_sub["county_label"] = c_sub["area_title"].fillna(c_sub["area_fips"])
         c_sub["owner_op_pct"] = np.where(
-            c_sub["active_carriers"] > 0,
-            c_sub["owner_op_carriers"] / c_sub["active_carriers"] * 100.0,
+            c_sub["forhire_carriers"] > 0,
+            c_sub["owner_op_carriers"] / c_sub["forhire_carriers"] * 100.0,
             0.0,
         )
 
@@ -623,7 +679,7 @@ with tab2:
                 hover_data={
                     "emp_start": ":,.0f",
                     "emp_end": ":,.0f",
-                    "active_carriers": ":,.0f",
+                    "forhire_carriers": ":,.0f",
                     "owner_op_pct": ":.1f",
                     "new_carriers_2024": ":,.0f",
                 },
@@ -646,7 +702,7 @@ with tab2:
                     "emp_log_chg",
                     "pay_end",
                     "real_pay_chg_pct",
-                    "active_carriers",
+                    "forhire_carriers",
                     "owner_op_pct",
                     "new_carriers_2024",
                 ]
@@ -657,7 +713,7 @@ with tab2:
                     "emp_log_chg": "Jobs Δ (log)",
                     "pay_end": "Avg Pay",
                     "real_pay_chg_pct": "Real Pay Δ",
-                    "active_carriers": "Carriers",
+                    "forhire_carriers": "For-Hire Carriers",
                     "owner_op_pct": "Owner-Op %",
                     "new_carriers_2024": "2024 New Entrants",
                 }
@@ -669,7 +725,7 @@ with tab2:
                         "Jobs Δ (log)": "{:+.1f}%",
                         "Avg Pay": "${:,.0f}",
                         "Real Pay Δ": "{:+.1f}%",
-                        "Carriers": "{:,.0f}",
+                        "For-Hire Carriers": "{:,.0f}",
                         "Owner-Op %": "{:.1f}%",
                         "2024 New Entrants": "{:,.0f}",
                     }
@@ -688,18 +744,28 @@ with tab3:
         value=False,
     )
 
-    flow_keep = ["dom_import", "export_staging"] if include_export else ["dom_import"]
-    faf_mix = tables["faf"][
-        (tables["faf"]["year"] == yr_end)
-        & (tables["faf"]["is_preliminary"] == 0)
-        & (tables["faf"]["dms_mode"].isin(selected_modes))
-        & (tables["faf"]["flow_type"].isin(flow_keep))
+    faf_raw = tables["faf"]
+    faf_sub = faf_raw[
+        (faf_raw["year"] == yr_end)
+        & (faf_raw["is_preliminary"] == 0)
+        & (faf_raw["dms_mode"].isin(selected_modes))
     ].copy()
     if interzone_only:
-        faf_mix = faf_mix[faf_mix["is_interzone"] == 1]
-
-    faf_mix = faf_mix.merge(tables["sctg"], on="sctg2").merge(
-        top_n_df[["faf_zone", "faf_name", "gap_log_pts", "is_shortlist", "cold_wh_emp", "rail_intermodal_share_pct"]],
+        inb_mask = ((faf_sub["flow_type"] == "domestic") & (faf_sub["is_interzone"] == 1)) | (
+            faf_sub["flow_type"] == "import"
+        )
+    else:
+        inb_mask = faf_sub["flow_type"].isin(["domestic", "import"])
+    if include_export:
+        inb_mask = inb_mask | (faf_sub["flow_type"] == "export_staging")
+    faf_mix = faf_sub[inb_mask].merge(tables["sctg"], on="sctg2").merge(
+        top_n_df[
+            [
+                "faf_zone", "faf_name", "gap_log_pts", "is_shortlist",
+                "cold_wh_emp", "cold_wh_rep_counties", "zone_total_counties",
+                "rail_intermodal_share_pct",
+            ]
+        ],
         on="faf_zone",
     )
     if not inc_bulk:
@@ -761,7 +827,11 @@ with tab3:
         d_meta = top_n_df[top_n_df["faf_name"] == drill_metro].iloc[0]
         m_a, m_b = st.columns(2)
         m_a.metric("Rail + Intermodal Share", f"{d_meta['rail_intermodal_share_pct']:.1f}%")
-        m_b.metric("Cold Storage Jobs (NAICS 493120)", f"{d_meta['cold_wh_emp']:,.0f}")
+        m_b.metric(
+            "Cold Storage Jobs (NAICS 493120)",
+            f"{d_meta['cold_wh_emp']:,.0f}",
+            f"{int(d_meta['cold_wh_rep_counties'])} of {int(d_meta['zone_total_counties'])} counties reporting",
+        )
 
         drill_df = (
             faf_mix[faf_mix["faf_name"] == drill_metro]
@@ -836,11 +906,11 @@ with tab4:
         fig_frag.update_layout(height=320, legend=dict(orientation="h", y=1.14), margin=dict(l=10, r=10, t=35, b=20))
         st.plotly_chart(fig_frag, width="stretch")
 
-        tot_fmcsa = int(tables["fmcsa"]["active_carriers"].sum())
+        tot_fmcsa = int(tables["fmcsa"]["forhire_carriers"].sum())
         oo_fmcsa = int(tables["fmcsa"]["owner_op_carriers"].sum())
         st.caption(
             f"Average employer trucking site shrank from **{c484.loc[2018, 'avg_size']:.1f}** to **{c484.loc[2025, 'avg_size']:.1f} workers**. "
-            f"FMCSA census counts **{tot_fmcsa:,}** active carriers, **{oo_fmcsa:,}** (**{oo_fmcsa/tot_fmcsa*100:.1f}%**) single-truck owner-operators."
+            f"FMCSA census counts **{tot_fmcsa:,}** active for-hire carriers, **{oo_fmcsa:,}** (**{oo_fmcsa/tot_fmcsa*100:.1f}%**) single-truck owner-operators."
         )
 
     with f_right:
@@ -866,8 +936,9 @@ with tab4:
     st.markdown("---")
     st.markdown("**3. Illustrative 10-Year Leased Warehouse Economics (With Labor, CapEx & Ramp-Up)**")
 
+    tight_wage_k = local_wage_k * (1.0 + wage_premium_pct / 100.0)
     short_npv_m, short_ebitda_m, short_be = compute_lease_npv(
-        shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, local_wage_k, capex_m, ramp_months, discount_rate
+        shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate
     )
     avoid_npv_m, avoid_ebitda_m, avoid_be = compute_lease_npv(
         avoid_util, avoid_disc, rev_per_sqft, lease_opex_sqft, headcount, local_wage_k, capex_m, ramp_months, discount_rate
@@ -876,20 +947,21 @@ with tab4:
 
     if short_be >= 100.0:
         st.warning(
-            f"At current inputs, total fixed lease + payroll exceeds 100% capacity revenue (break-even = {short_be:.1f}%)."
+            f"At current inputs, total fixed lease + core payroll exceeds 100% capacity margin (break-even = {short_be:.1f}%)."
         )
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Break-Even Utilization", f"{short_be:.1f}%", f"Labor: ${headcount * local_wage_k / 1000:.2f}M/yr")
-    m2.metric("Tight Market 10-Yr NPV", f"${short_npv_m:+.2f}M", f"${short_ebitda_m:+.2f}M/yr steady EBITDA")
-    m3.metric("Oversupplied 10-Yr NPV", f"${avoid_npv_m:+.2f}M", f"${avoid_ebitda_m:+.2f}M/yr steady EBITDA")
-    m4.metric("Illustrative Site Spread", f"${spread_m:+.2f}M", "Single-facility difference")
+    tight_payroll_m = headcount * tight_wage_k * (0.25 + 0.75 * shortlist_util / 90.0) / 1000.0
+    m1.metric("Break-Even Utilization", f"{short_be:.1f}%", f"Scen A Payroll: ${tight_payroll_m:.2f}M/yr")
+    m2.metric("Scenario A 10-Yr NPV (Tight)", f"${short_npv_m:+.2f}M", f"${short_ebitda_m:+.2f}M/yr EBITDA (+{wage_premium_pct}% wage)")
+    m3.metric("Scenario B 10-Yr NPV (Oversupplied)", f"${avoid_npv_m:+.2f}M", f"${avoid_ebitda_m:+.2f}M/yr EBITDA (base wage)")
+    m4.metric("Illustrative Scenario Spread", f"${spread_m:+.2f}M", "Single-facility difference")
 
     ec1, ec2 = st.columns(2)
     with ec1:
         npv_df = pd.DataFrame(
             {
-                "Scenario": ["Tight / Shortlist Market", "Oversupplied Avoid Market"],
+                "Scenario": ["Scenario A (Tight Market)", "Scenario B (Oversupplied Market)"],
                 "10-Year NPV ($M)": [short_npv_m, avoid_npv_m],
             }
         )
@@ -899,8 +971,8 @@ with tab4:
             y="10-Year NPV ($M)",
             color="Scenario",
             color_discrete_map={
-                "Tight / Shortlist Market": GREEN,
-                "Oversupplied Avoid Market": RED,
+                "Scenario A (Tight Market)": GREEN,
+                "Scenario B (Oversupplied Market)": RED,
             },
             text=npv_df["10-Year NPV ($M)"].map(lambda v: f"${v:+.2f}M"),
             title="10-Year After-CapEx NPV Comparison ($M)",
@@ -911,23 +983,23 @@ with tab4:
         st.plotly_chart(fig_npv, width="stretch")
 
     with ec2:
-        # Tornado sensitivity (+/-20% around tight-market assumptions)
+        # Tornado sensitivity (+/-20% around Scenario A tight-market assumptions)
         drivers = [
             ("Utilization (±10 pts)",
-             compute_lease_npv(max(50, shortlist_util - 10), 0.0, rev_per_sqft, lease_opex_sqft, headcount, local_wage_k, capex_m, ramp_months, discount_rate)[0],
-             compute_lease_npv(min(100, shortlist_util + 10), 0.0, rev_per_sqft, lease_opex_sqft, headcount, local_wage_k, capex_m, ramp_months, discount_rate)[0]),
+             compute_lease_npv(max(50, shortlist_util - 10), 0.0, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0],
+             compute_lease_npv(min(100, shortlist_util + 10), 0.0, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0]),
             ("Revenue / sq ft (±20%)",
-             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft * 0.8, lease_opex_sqft, headcount, local_wage_k, capex_m, ramp_months, discount_rate)[0],
-             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft * 1.2, lease_opex_sqft, headcount, local_wage_k, capex_m, ramp_months, discount_rate)[0]),
+             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft * 0.8, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0],
+             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft * 1.2, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0]),
             ("Rent & OpEx / sq ft (±20%)",
-             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft * 1.2, headcount, local_wage_k, capex_m, ramp_months, discount_rate)[0],
-             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft * 0.8, headcount, local_wage_k, capex_m, ramp_months, discount_rate)[0]),
+             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft * 1.2, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0],
+             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft * 0.8, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0]),
             ("Annual Labor Payroll (±20%)",
-             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, local_wage_k * 1.2, capex_m, ramp_months, discount_rate)[0],
-             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, local_wage_k * 0.8, capex_m, ramp_months, discount_rate)[0]),
+             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k * 1.2, capex_m, ramp_months, discount_rate)[0],
+             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k * 0.8, capex_m, ramp_months, discount_rate)[0]),
             ("Year-0 CapEx (±20%)",
-             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, local_wage_k, capex_m * 1.2, ramp_months, discount_rate)[0],
-             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, local_wage_k, capex_m * 0.8, ramp_months, discount_rate)[0]),
+             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m * 1.2, ramp_months, discount_rate)[0],
+             compute_lease_npv(shortlist_util, 0.0, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m * 0.8, ramp_months, discount_rate)[0]),
         ]
         torn_df = pd.DataFrame(drivers, columns=["Driver", "Downside NPV ($M)", "Upside NPV ($M)"])
         torn_df["Swing"] = (torn_df["Upside NPV ($M)"] - torn_df["Downside NPV ($M)"]).abs()

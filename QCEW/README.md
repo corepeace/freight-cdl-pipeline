@@ -133,7 +133,7 @@ Python executable path installed on your computer. For the Python installation
 used in this project:
 
 ```powershell
-$python = 'C:\Users\Lenovo\AppData\Local\Python\pythoncore-3.14-64\python.exe'
+$python = '.\.venv\Scripts\python.exe'
 ```
 
 ### 1. Prepare or rebuild the CSVs

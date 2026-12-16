@@ -1,72 +1,58 @@
 # Warehouse Site Check — Freight Demand, Labor Capacity & Carrier Intelligence (2018–2025)
 
-> **Executive Summary:** Between **2018 and 2024**, warehousable U.S. inter-zone freight (truck + rail + intermodal; excluding bulk gravel, coal, crude, and live animals) slipped **−2.4 log pts** while logistics hiring surged, placing the U.S. **Hiring vs. Freight Gap** at **−26.1 log pts**. Powered by a compact **59.32 MB** **Azure Database for MySQL 8.0** star schema combining **BTS FAF5.7.1 (2018–2024)**, **BLS QCEW (2018–2025)**, **BLS CPI-U (2018–2025)**, and **DOT FMCSA Motor Carrier Census**, this platform identifies **Minneapolis–St. Paul, Northern New Jersey, Boston, Columbus OH, New York NY Part, and Chicago** as disciplined DC expansion priorities while tracking micro-carrier fragmentation (**1,174,385** single-truck owner-operators, `52.8%` of active carriers).
+> **Executive Summary:** Between **2018 and 2024**, warehousable U.S. inter-zone freight plus arriving gateway imports (truck + rail + intermodal; excluding bulk gravel, coal, crude, and live animals) slipped **−2.3 log pts** while logistics hiring surged **+23.8 log pts** (warehousing **+52.2 log pts**), placing the U.S. **Hiring vs. Freight Gap** at **−26.1 log pts**. Powered by a **71.32 MB Azure Database for MySQL 8.0** star schema integrating **BTS FAF5.7.1 (2018–2024)**, **BLS QCEW (2018–2025)**, **BLS CPI-U (2018–2025)**, and **DOT FMCSA Motor Carrier Census**, this platform identifies an unranked six-market top tier (**Minneapolis, Northern New Jersey, Boston, Columbus OH, New York NY Part, and Chicago**) alongside fragmented carrier dynamics (**756,406** for-hire single-truck owner-operators, `65.0%` of `1,164,325` active for-hire USDOT carriers).
 
 Start with [**`INDUSTRY_BRIEF.md`**](./INDUSTRY_BRIEF.md), launch [**`dashboard_app.py`**](./dashboard_app.py) (`.\.venv\Scripts\streamlit.exe run dashboard_app.py`), or inspect the analytical suite in [**`Question/README.md`**](./Question/README.md).
 
 > [!IMPORTANT]
-> **Exploring CDL training & workforce opportunities?** See
-> [`cdl_school_opportunity_query.sql`](./cdl_school_opportunity_query.sql) and [`Question/06_smaller_carriers.py`](./Question/06_smaller_carriers.py), combining BLS NAICS `611519` trade school counts with live DOT FMCSA active carrier & owner-operator density per county.
+> **Exploring technical & trade schools (NAICS 611519, includes CDL)?** See
+> [`cdl_school_opportunity_query.sql`](./cdl_school_opportunity_query.sql) and [`Question/06_smaller_carriers.py`](./Question/06_smaller_carriers.py), pairing FMCSA active for-hire carriers & owner-operator density with NAICS `611519` counts. *(Note: NAICS 611519 spans all technical/trade schools rather than CDL-only schools; for strict CDL school audits, cross-check the FMCSA Training Provider Registry.)*
 
 ## Data Sources & Cloud Footprint
 
-- **BTS / FHWA FAF5.7.1 (2018–2024):** Filtered cleanly in Pandas via [`FAF_BTS/build_faf_enterprise.py`](./FAF_BTS/build_faf_enterprise.py) to modes `1` (Truck), `2` (Rail), and `5` (Intermodal/Multiple), preserving domestic+import vs. export staging (`flow_type`) and inter-zone vs. intrazone flags (`is_interzone`). (`fact_faf`: `246,202` rows).
-- **BLS QCEW & CPI-U (2018–2025):** Pulled via official BLS APIs using [`QCEW/build_qcew_enterprise.py`](./QCEW/build_qcew_enterprise.py) covering NAICS `484`, `493`, `493110`, `493120` (refrigerated warehousing), `561320`, and `611519` alongside canonical balanced-panel columns (`is_bal_2024`, `is_bal_2025`) and annual `dim_cpi`.
-- **DOT FMCSA Motor Carrier Census:** County-level active carriers, single-truck owner-operators (`power_units = 1`), drivers, CDL drivers, and 2023–2025 new carrier entrants pulled via SoQL API in [`QCEW/build_fmcsa_county.py`](./QCEW/build_fmcsa_county.py) (`fact_fmcsa_county`: `3,122` counties).
-- **Azure Database for MySQL 8.0 (`59.32 MB` total):** Canonical 10-table star schema in [`FINAL_SUBMISSION/Relational Database Schema & Data Staging/schema_mysql.sql`](./FINAL_SUBMISSION/Relational%20Database%20Schema%20%26%20Data%20Staging/schema_mysql.sql) loaded cleanly via [`load_warehouse.py`](./load_warehouse.py).
+- **BTS / FHWA FAF5.7.1 (2018–2024):** Filtered in Pandas via [`FAF_BTS/build_faf_enterprise.py`](./FAF_BTS/build_faf_enterprise.py) to modes `1` (Truck), `2` (Rail), and `5` (Intermodal/Multiple), keeping three explicit flow types (`domestic`, `import`, `export_staging`) and inter-zone vs. intrazone flags (`is_interzone`). Inbound = `(flow_type = 'domestic' AND is_interzone = 1) OR flow_type = 'import'` so gateway imports at Los Angeles, Northern NJ, and Houston remain intact (`fact_faf`: `350,145` rows).
+- **BLS QCEW & CPI-U (2018–2025):** Pulled via official BLS APIs using [`QCEW/build_qcew_enterprise.py`](./QCEW/build_qcew_enterprise.py) covering NAICS `484`, `493`, `493110`, `493120` (refrigerated warehousing), `561320`, and `611519` with canonical balanced-panel columns (`is_bal_2024`, `is_bal_2025`, `is_naics22_jump`) and annual `dim_cpi`.
+- **DOT FMCSA Motor Carrier Census:** Filtered to active US authorized **for-hire** carriers (`classdef like '%AUTHORIZED FOR HIRE%'`, `power_units 1–20,000` with driver-ratio validation excluding GVWR typos) across `3,119` counties (`1,164,325` active for-hire carriers, `756,406` single-truck owner-ops, balanced 2023–2025 new-entrant counts `115.0k / 108.4k / 109.6k`). Built in [`QCEW/build_fmcsa_county.py`](./QCEW/build_fmcsa_county.py).
+- **Azure Database for MySQL 8.0 (`71.32 MB` total):** Canonical 10-table star schema in [`FINAL_SUBMISSION/Relational Database Schema & Data Staging/schema_mysql.sql`](./FINAL_SUBMISSION/Relational%20Database%20Schema%20%26%20Data%20Staging/schema_mysql.sql) loaded cleanly via [`load_warehouse.py`](./load_warehouse.py).
 
-## Repository Layout
+## Local Rebuild Setup & Environment Variables
 
-```text
-freight-cdl-pipeline/
-├── CrossWalk/                                  # 3,140-county CT-2020 + CT-2024-compatible FAF crosswalk builder
-├── FAF_BTS/                                    # Enterprise FAF5.7.1 (2018–2024) builder, SCTG storage classes & dim_mode
-├── QCEW/                                       # BLS QCEW (2018–2025), BLS CPI-U, & FMCSA county census builders
-├── Question/                                   # analytics_core.py, db_conn.py, 01–06 + appendix scripts & PNGs
-├── FINAL_SUBMISSION/                           # Canonical 10-table DDL, decks, and architecture diagrams
-├── sql_scripts_archive/                        # Historical exploratory SQL queries
-├── dashboard_app.py                            # Live Streamlit + Plotly Warehouse Site Check app
-├── load_warehouse.py                           # Pandas-to-Azure MySQL canonical loader
-├── INDUSTRY_BRIEF.md                           # Executive brief, market playbook & due-diligence FAQ
-├── Codebase & Analysis Pipeline.ipynb          # Master runnable Jupyter notebook
-├── q0_gap_index_query.sql                      # Balanced-panel Hiring vs. Freight Gap & carrier density SQL
-├── carrier_size_query.sql                      # Canonical balanced 2018–2025 NAICS 484 carrier fragmentation SQL
-├── cdl_school_opportunity_query.sql            # Regional demand + NAICS 611519 + FMCSA owner-operator screen SQL
-└── README.md
+```powershell
+# Optional: override location of the raw FAF5.7.1 regional ZIP archive before running build_faf_enterprise.py
+$env:FAF_ZIP_PATH = "path\to\FAF5.7.1_2018-2024.zip"
+.\.venv\Scripts\python.exe .\FAF_BTS\build_faf_enterprise.py
+.\.venv\Scripts\python.exe .\QCEW\build_fmcsa_county.py
+.\.venv\Scripts\python.exe .\load_warehouse.py
 ```
 
 ## Production Questions & Visualizations (`Question/`)
 
-All scripts import [`Question/analytics_core.py`](./Question/analytics_core.py) as the single source of truth so static charts, SQL views, and [`dashboard_app.py`](./dashboard_app.py) always agree:
+All scripts share [`Question/analytics_core.py`](./Question/analytics_core.py) as the single source of truth across static charts, SQL views, and `dashboard_app.py`:
 
 | Script | Business Question | Key Output (`Question/`) |
 |---|---|---|
-| `01_markets_ranked.py` | **Where hiring stayed closest to freight (Top 15)** + Top 10/15/20 cutoff sensitivity | `01_markets_ranked.png` |
+| `01_markets_ranked.py` | **Where hiring stayed closest to freight (Top 15)** + Top 10/15/20 check | `01_markets_ranked.png` |
 | `02_hiring_vs_freight.py` | **Freight vs. hiring across all 78 qualifying metros** (1:1 parity scatter) | `02_hiring_vs_freight.png` |
 | `03_hiring_ahead_of_freight.py` | **Where hiring ran furthest ahead of freight** (6-year log-growth dumbbell) | `03_hiring_ahead_of_freight.png` |
 | `04_hardest_to_hire.py` | **Where warehouse workers are hardest to find** (tons/worker + CPI-U real pay) | `04_hardest_to_hire.png` |
 | `05_what_gets_stored.py` | **What each market's warehouses store** (perishable cold-chain vs. mixed food vs. secure vs. dry) | `05_what_gets_stored.png` |
-| `06_smaller_carriers.py` | **Smaller carriers & owner-operators** (`2018–2025` NAICS 484 balanced trend + FMCSA census) | `06_smaller_carriers.png` |
-| `appendix_data_coverage.py` | **BLS suppression & panel coverage audit** (`NULL` preservation + ≥80% metro retention) | `appendix_data_coverage.png` |
+| `06_smaller_carriers.py` | **Smaller carriers & for-hire owner-operators** (`2018–2025` NAICS 484 balanced + FMCSA) | `06_smaller_carriers.png` |
+| `appendix_data_coverage.py` | **BLS suppression, NAICS22 jump flags & panel coverage audit** | `appendix_data_coverage.png` |
 | `appendix_freight_per_payroll.py` | **Warehousable tons per payroll dollar** (`2024` regional freight-to-wage leverage) | `appendix_freight_per_payroll.png` |
 
-See [`Question/README.md`](./Question/README.md) for methodology details and run commands.
-
 ## Interactive Dashboard (`dashboard_app.py`)
-
-Run locally against live Azure MySQL using `uv` / `.venv`:
 
 ```powershell
 .\.venv\Scripts\streamlit.exe run dashboard_app.py
 ```
 
 Highlights inside `dashboard_app.py`:
-- **4 Plain-Language Tabs:** `Which markets?`, `Can you staff it?`, `What should you build?`, `Drivers and economics`.
-- **County Drill-Down:** Inspect county-by-county `2018–2024` logistics jobs, wages, FMCSA active carriers, and single-truck owner-operator shares inside any chosen metro.
-- **One-Click Market Memo:** Export an instant Markdown diligence memo (`st.download_button`) for any market.
-- **Illustrative Lease Calculator:** Models Year-0 CapEx, Year-1 ramp-up months, loaded local labor payroll, break-even utilization checks, and a ±20% tornado sensitivity chart.
+- **4 Clean Tabs:** `Which markets?`, `Can you staff it?`, `What should you build?`, `Drivers and economics`.
+- **County Drill-Down:** Inspect county-by-county `2018–2024` jobs, wages, FMCSA for-hire carriers, and single-truck owner-operator shares inside any chosen metro.
+- **One-Click Market Memo (PDF & Markdown):** Download formatted **PDF** (`fpdf2`) or **Markdown** market memos showing refrigerated-warehousing (`493120`) county reporting counts alongside demand, workforce, and carrier metrics.
+- **Illustrative Lease Calculator:** Compares **Scenario A vs. Scenario B** utilization assumptions with tight-market wage premiums (`+6%` default), volume-scaled labor (`25%` fixed core + `75%` variable headcount at 90% utilization), Year-0 CapEx, Year-1 ramp-up, and a tornado sensitivity chart.
 
 ## Security & Large-File Handling
 
 - Database credentials stay strictly local in `CrossWalk/db_config.env` (git-ignored).
-- Multi-hundred-MB raw federal ZIP/CSV source archives remain excluded from Git via `.gitignore`, while the compact derived CSVs (`≤11 MB` each) are tracked for reproducibility.
+- Raw multi-hundred-MB federal ZIP/CSV source extracts remain excluded via `.gitignore`; compact derived CSVs are tracked for reproducibility.

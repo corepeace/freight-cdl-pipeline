@@ -14,12 +14,16 @@ def main():
     tables = load_warehouse_tables()
     _, top15, _, _ = compute_metro_panel(tables, 2018, 2024, top_n=15, shortlist_k=5)
 
+    faf_base = tables["faf"]
+    inbound_mask = (
+        ((faf_base["flow_type"] == "domestic") & (faf_base["is_interzone"] == 1))
+        | (faf_base["flow_type"] == "import")
+    )
     faf24 = (
-        tables["faf"][
-            (tables["faf"]["year"] == 2024)
-            & (tables["faf"]["flow_type"] == "dom_import")
-            & (tables["faf"]["is_interzone"] == 1)
-            & (tables["faf"]["dms_mode"].isin(["1", "2", "5"]))
+        faf_base[
+            (faf_base["year"] == 2024)
+            & inbound_mask
+            & (faf_base["dms_mode"].isin(["1", "2", "5"]))
         ]
         .merge(tables["sctg"], on="sctg2")
         .merge(top15[["faf_zone", "faf_name", "is_shortlist", "gap_log_pts", "cold_wh_emp"]], on="faf_zone")

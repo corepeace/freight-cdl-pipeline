@@ -17,10 +17,17 @@ def main():
 
     q_core = q[(q["industry_code"].isin(["484", "493"])) & (q["year"].between(2018, 2024))]
     supp_by_ind = q_core.groupby("industry_code")["is_suppressed"].mean() * 100.0
+    jump_by_ind = (
+        q_core[(q_core["is_bal_2024"] == 1) & (q_core["is_naics22_jump"] == 1)]
+        .groupby("industry_code")["area_fips"]
+        .nunique()
+    )
     print("Suppression rate (% of county-year cells) 2018-2024:")
     print(supp_by_ind.round(1))
-    print("\nTop 15 coverage (% of 2024 establishments kept in balanced panel):")
-    print(top15[["faf_name", "coverage_pct"]].round(1).to_string(index=False))
+    print("\nCounties with >2x single-year swing around 2022 NAICS revision (is_naics22_jump = 1):")
+    print(jump_by_ind)
+    print("\nTop 15 coverage (% of 2024 establishments kept in balanced panel) & flagged jump counties:")
+    print(top15[["faf_name", "coverage_pct", "naics22_jump_counties"]].round(1).to_string(index=False))
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 5.5))
     supp_by_ind.plot.bar(ax=ax1, color=[BLUE, RED], edgecolor="black", rot=0)

@@ -7,7 +7,7 @@
 --     2. New carrier formations (2023 -> 2024) & truck driver real wage growth
 --     3. Warehousable inter-zone freight growth (2018 -> 2024)
 --   TRAINING SUPPLY:
---     4. Local technical/trade school footprint (QCEW NAICS 611519) per
+--     4. Technical & trade schools (QCEW NAICS 611519, includes CDL) per
 --        1,000 FMCSA drivers — separating large markets from genuinely
 --        underserved training corridors.
 -- =====================================================================
@@ -40,7 +40,7 @@ schools_2024 AS (
 fmcsa_region AS (
     SELECT
         x.faf_region_id,
-        SUM(m.active_carriers)   AS active_carriers,
+        SUM(m.forhire_carriers)  AS forhire_carriers,
         SUM(m.owner_op_carriers) AS owner_op_carriers,
         SUM(m.fmcsa_drivers)     AS fmcsa_drivers,
         SUM(m.fmcsa_cdl_drivers) AS fmcsa_cdl_drivers,
@@ -58,8 +58,8 @@ freight_region AS (
         SELECT f.dms_dest, f.year, SUM(f.tons_thousand) AS tons
         FROM fact_faf f
         JOIN dim_sctg s ON s.sctg2 = f.sctg2
-        WHERE f.flow_type = 'dom_import'
-          AND f.is_interzone = 1
+        WHERE ((f.flow_type = 'domestic' AND f.is_interzone = 1)
+           OR f.flow_type = 'import')
           AND s.storage_class <> 'Bulk (non-warehouse)'
           AND f.year IN (2018, 2024)
         GROUP BY f.dms_dest, f.year
@@ -76,9 +76,9 @@ combined AS (
     SELECT
         r.faf_region_id,
         r.faf_region_name_short,
-        m.active_carriers,
+        m.forhire_carriers,
         m.owner_op_carriers,
-        ROUND(100.0 * m.owner_op_carriers / NULLIF(m.active_carriers, 0), 1) AS owner_op_share_pct,
+        ROUND(100.0 * m.owner_op_carriers / NULLIF(m.forhire_carriers, 0), 1) AS owner_op_share_pct,
         m.fmcsa_drivers,
         m.fmcsa_cdl_drivers,
         m.new_carriers_2024,
@@ -100,14 +100,14 @@ combined AS (
       AND r.faf_region_name NOT LIKE 'Remainder of%'
     GROUP BY
         r.faf_region_id, r.faf_region_name_short,
-        m.active_carriers, m.owner_op_carriers, m.fmcsa_drivers, m.fmcsa_cdl_drivers,
+        m.forhire_carriers, m.owner_op_carriers, m.fmcsa_drivers, m.fmcsa_cdl_drivers,
         m.new_carriers_2024, sc.trade_school_sites, fr.tons_2018, fr.tons_2024
     HAVING m.fmcsa_drivers >= 1000
 )
 SELECT
     faf_region_id,
     faf_region_name_short,
-    active_carriers,
+    forhire_carriers,
     owner_op_share_pct,
     fmcsa_drivers,
     new_carriers_2024,
@@ -118,7 +118,7 @@ SELECT
     ROUND(
         100.0 * (
             PERCENT_RANK() OVER (ORDER BY real_driver_pay_growth_pct)
-            + PERCENT_RANK() OVER (ORDER BY new_carriers_2024 / NULLIF(active_carriers, 0))
+            + PERCENT_RANK() OVER (ORDER BY new_carriers_2024 / NULLIF(forhire_carriers, 0))
             + PERCENT_RANK() OVER (ORDER BY warehousable_ton_log_chg)
             + (1.0 - PERCENT_RANK() OVER (ORDER BY schools_per_1k_drivers))
         ) / 4.0,
