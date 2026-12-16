@@ -195,6 +195,7 @@ cython_debug/
 
 # Public, derived project datasets intentionally included in this repository.
 !QCEW/dim_county.csv
+!QCEW/county_centroids.csv
 !QCEW/dim_cpi.csv
 !QCEW/dim_naics.csv
 !QCEW/fact_qcew_2018_2023.csv
