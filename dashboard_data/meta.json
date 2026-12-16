@@ -1,0 +1,45 @@
+{
+  "built_utc": "2026-12-16T05:50:57+00:00",
+  "commit": "unknown",
+  "settings": {
+    "start_yr": 2018,
+    "end_yr": 2024,
+    "industries": [
+      "484",
+      "493"
+    ],
+    "modes": [
+      "1",
+      "2",
+      "5"
+    ],
+    "warehousable_only": true,
+    "interzone_only": true,
+    "include_export_staging": false,
+    "min_coverage_pct": 80.0,
+    "top_n": 15,
+    "shortlist_k": 5
+  },
+  "inbound_rule": "domestic inter-zone + all imports; bulk SCTG excluded",
+  "us": {
+    "start_yr": 2018.0,
+    "end_yr": 2024.0,
+    "us_tons_log": -2.307,
+    "us_emp_log": 23.749,
+    "us_gap_log": -26.056,
+    "us_tons_pct": -2.28,
+    "us_val_pct": -0.718,
+    "us_emp_pct": 26.806,
+    "us_tpw_chg": -22.938,
+    "us_real_pay_chg": -0.15,
+    "cpi_ratio": 1.249,
+    "top_n_share": 45.738,
+    "metro_count": 78.0
+  },
+  "sources": [
+    "BTS FAF5.7.1 (2018-2024; 2024 provisional)",
+    "BLS QCEW private, NAICS 484/493 (balanced county panel)",
+    "BLS CPI-U",
+    "DOT FMCSA Motor Carrier Census (for-hire, active)"
+  ]
+}

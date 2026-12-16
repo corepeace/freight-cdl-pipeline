@@ -207,6 +207,7 @@ cython_debug/
 !FAF_BTS/fact_faf_2018_2024.csv
 !FAF_BTS/fact_faf_truck_2018_2023.csv
 !CrossWalk/xwalk_region_county.csv
+!dashboard_data/*.csv
 
 # Raw source extracts remain local; some exceed GitHub's 100 MB file limit.
 QCEW/ARCHIVE/2024.annual.singlefile.csv
