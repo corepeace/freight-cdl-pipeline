@@ -52,6 +52,28 @@ Highlights inside `dashboard_app.py`:
 - **One-Click Market Memo (PDF & Markdown):** Download formatted **PDF** (`fpdf2`) or **Markdown** market memos showing refrigerated-warehousing (`493120`) county reporting counts alongside demand, workforce, and carrier metrics.
 - **Illustrative Lease Calculator:** Compares **Scenario A vs. Scenario B** utilization assumptions with tight-market wage premiums (`+6%` default), volume-scaled labor (`25%` fixed core + `75%` variable headcount at 90% utilization), Year-0 CapEx, Year-1 ramp-up, and a tornado sensitivity chart.
 
+## Run It in the Cloud (No Laptop Needed)
+
+The engine can read the CSVs committed to this repo instead of MySQL. Set `DATA_SOURCE=files` and no database, password or firewall rule is needed.
+
+| Piece | Where it runs | How it updates |
+| --- | --- | --- |
+| Code + data | This GitHub repo | Commits |
+| Export (`export_dashboard_data.py`) | GitHub Actions, `.github/workflows/export-dashboard-data.yml` | "Run workflow" button, quarterly schedule, or a push that changes the engine or data CSVs. Commits `dashboard_data/` only when a number changed. |
+| Streamlit app (`dashboard_app.py`) | Streamlit Community Cloud | Redeploys on every push to `main` |
+| Claude executive dashboard | Claude artifact | Refreshed from `dashboard_data/` |
+
+**Deploy the app on Streamlit Community Cloud**
+
+1. Sign in at share.streamlit.io with GitHub and allow private-repo access.
+2. Create an app from `corepeace/freight-cdl-pipeline`, branch `main`, main file `dashboard_app.py`.
+3. Under **Advanced settings → Secrets**, add `DATA_SOURCE = "files"`.
+4. Deploy. Dependencies come from `requirements.txt` in the repo root.
+
+**Run locally in file mode:** `DATA_SOURCE=files streamlit run dashboard_app.py` (PowerShell: `$env:DATA_SOURCE="files"; streamlit run dashboard_app.py`).
+
+New source data (a fresh QCEW or FAF release) still goes through the build scripts; commit the rebuilt CSVs and the workflow exports the dashboard data automatically.
+
 ## Security & Large-File Handling
 
 - Database credentials stay strictly local in `CrossWalk/db_config.env` (git-ignored).

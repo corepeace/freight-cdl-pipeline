@@ -1,0 +1,56 @@
+name: Export dashboard data
+
+# Runs the engine in file mode (repo CSVs, no database) and commits the
+# refreshed dashboard_data/ files when any number changed.
+on:
+  workflow_dispatch:          # "Run workflow" button on the Actions tab
+  schedule:
+    - cron: "0 14 20 1,4,7,10 *"   # quarterly, after BLS QCEW releases (UTC)
+  push:
+    branches: [main]
+    paths:
+      - "Question/analytics_core.py"
+      - "export_dashboard_data.py"
+      - "FAF_BTS/*.csv"
+      - "QCEW/*.csv"
+      - "CrossWalk/xwalk_region_county.csv"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: export-dashboard-data
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install pandas numpy
+
+      - name: Run export (file mode)
+        env:
+          DATA_SOURCE: files
+        run: python export_dashboard_data.py
+
+      - name: Commit if any number changed
+        run: |
+          if git diff --quiet -- 'dashboard_data/*.csv'; then
+            echo "No data changes; nothing to commit."
+            git checkout -- dashboard_data/meta.json
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add dashboard_data/
+          git commit -m "Refresh dashboard data (automated export)"
+          git push

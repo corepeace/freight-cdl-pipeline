@@ -9,12 +9,13 @@ Shared across all Question/ scripts and dashboard_app.py so SQL, static
 charts, and interactive screens always report identical numbers.
 """
 
+import os
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from db_conn import get_connection
 
 GREEN = "#1B7837"   # Closest to freight / Selective entry
 RED = "#C0392B"     # Hiring ran furthest ahead of freight
@@ -24,8 +25,59 @@ SLATE = "#475569"   # Neutral / loose labor
 GRAY = "#CBD5E1"    # Background / non-Top-N metros
 
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+# File mode: the same tables, read from the CSVs committed to the repo.
+# Each entry mirrors one SQL query below (same columns, same filters).
+CSV_TABLES = {
+    "faf": ("FAF_BTS/fact_faf_2018_2024.csv",
+            ["dms_dest", "sctg2", "dms_mode", "flow_type", "is_interzone", "year",
+             "tons_thousand", "value_million", "is_preliminary"]),
+    "qcew": ("QCEW/fact_qcew_2018_2025.csv",
+             ["area_fips", "own_code", "industry_code", "year",
+              "annual_avg_estabs", "annual_avg_emplvl", "total_annual_wages", "avg_annual_pay",
+              "is_suppressed", "emp_bal_2024", "wages_bal_2024", "is_bal_2024",
+              "emp_bal_2025", "wages_bal_2025", "is_bal_2025", "is_naics22_jump"]),
+    "crosswalk": ("CrossWalk/xwalk_region_county.csv", ["area_fips", "faf_region_id"]),
+    "regions": ("FAF_BTS/dim_faf_region.csv", ["faf_region_id", "faf_region_name_short", "faf_region_name"]),
+    "sctg": ("FAF_BTS/dim_sctg.csv", ["sctg2", "commodity_title", "storage_class"]),
+    "cpi": ("QCEW/dim_cpi.csv", ["year", "cpi_u"]),
+    "fmcsa": ("QCEW/fact_fmcsa_county.csv", None),
+    "counties": ("QCEW/dim_county.csv", ["area_fips", "area_title", "state_name"]),
+}
+TEXT_COLS = {"dms_dest", "sctg2", "dms_mode", "flow_type", "area_fips", "industry_code", "faf_region_id"}
+
+
+def data_source() -> str:
+    """'files' reads the repo CSVs; anything else reads MySQL. Set with the DATA_SOURCE env var."""
+    return os.getenv("DATA_SOURCE", "mysql").strip().lower()
+
+
+def _load_raw_from_files() -> dict:
+    raw = {}
+    for name, (rel, cols) in CSV_TABLES.items():
+        df = pd.read_csv(REPO_ROOT / rel, dtype={c: str for c in TEXT_COLS})
+        if cols:
+            df = df[cols]
+        raw[name] = df
+    raw["qcew"] = raw["qcew"][raw["qcew"]["own_code"] == 5].reset_index(drop=True)
+    raw["cpi"] = raw["cpi"].sort_values("year").reset_index(drop=True)
+    return raw
+
+
 def load_warehouse_tables():
-    """Load all normalized tables from Azure / Aiven MySQL once via pure-Python PyMySQL."""
+    """Load all normalized tables once, from MySQL (default) or the repo CSVs (DATA_SOURCE=files)."""
+    if data_source() == "files":
+        raw = _load_raw_from_files()
+    else:
+        raw = _load_raw_from_mysql()
+    return _prepare_tables(raw)
+
+
+def _load_raw_from_mysql() -> dict:
+    """Load all normalized tables from Azure / Aiven MySQL via pure-Python PyMySQL."""
+    from db_conn import get_connection  # only needed for the MySQL path
+
     queries = {
         "faf": (
             "SELECT dms_dest, sctg2, dms_mode, flow_type, is_interzone, year, "
@@ -53,6 +105,11 @@ def load_warehouse_tables():
     finally:
         conn.close()
 
+    return raw
+
+
+def _prepare_tables(raw: dict) -> dict:
+    """Same clean-up for both sources: zero-padded codes, zone keys, metro flag."""
     faf = raw["faf"]
     qcew = raw["qcew"]
     crosswalk = raw["crosswalk"]

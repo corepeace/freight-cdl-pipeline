@@ -1,0 +1,8 @@
+# App + engine (Streamlit Community Cloud reads this file)
+streamlit>=1.68
+pandas>=2.0
+numpy>=1.26
+pydeck>=0.9
+fpdf2>=2.7
+# Only needed when DATA_SOURCE is not "files" (local MySQL mode)
+PyMySQL>=1.1
