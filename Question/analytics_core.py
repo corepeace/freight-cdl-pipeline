@@ -9,11 +9,12 @@ Shared across all Question/ scripts and dashboard_app.py so SQL, static
 charts, and interactive screens always report identical numbers.
 """
 
+import warnings
+
 import numpy as np
 import pandas as pd
-from sqlalchemy import text
 
-from db_conn import get_engine
+from db_conn import get_connection
 
 GREEN = "#1B7837"   # Closest to freight / Selective entry
 RED = "#C0392B"     # Hiring ran furthest ahead of freight
@@ -24,51 +25,42 @@ GRAY = "#CBD5E1"    # Background / non-Top-N metros
 
 
 def load_warehouse_tables():
-    """Load all normalized tables from Azure / Aiven MySQL once."""
-    engine = get_engine()
-    with engine.connect() as conn:
-        faf = pd.read_sql(
-            text(
-                "SELECT dms_dest, sctg2, dms_mode, flow_type, is_interzone, year, "
-                "tons_thousand, value_million, is_preliminary FROM fact_faf"
-            ),
-            conn,
-        )
-        qcew = pd.read_sql(
-            text(
-                "SELECT area_fips, own_code, industry_code, year, "
-                "annual_avg_estabs, annual_avg_emplvl, total_annual_wages, avg_annual_pay, "
-                "is_suppressed, emp_bal_2024, wages_bal_2024, is_bal_2024, "
-                "emp_bal_2025, wages_bal_2025, is_bal_2025, is_naics22_jump "
-                "FROM fact_qcew WHERE own_code = 5"
-            ),
-            conn,
-        )
-        crosswalk = pd.read_sql(
-            text("SELECT area_fips, faf_region_id FROM xwalk_region_county"),
-            conn,
-        )
-        regions = pd.read_sql(
-            text("SELECT faf_region_id, faf_region_name_short, faf_region_name FROM dim_faf_region"),
-            conn,
-        )
-        sctg = pd.read_sql(
-            text("SELECT sctg2, commodity_title, storage_class FROM dim_sctg"),
-            conn,
-        )
-        cpi = pd.read_sql(
-            text("SELECT year, cpi_u FROM dim_cpi ORDER BY year"),
-            conn,
-        )
-        fmcsa = pd.read_sql(
-            text("SELECT * FROM fact_fmcsa_county"),
-            conn,
-        )
-        counties = pd.read_sql(
-            text("SELECT area_fips, area_title, state_name FROM dim_county"),
-            conn,
-        )
-    engine.dispose()
+    """Load all normalized tables from Azure / Aiven MySQL once via pure-Python PyMySQL."""
+    queries = {
+        "faf": (
+            "SELECT dms_dest, sctg2, dms_mode, flow_type, is_interzone, year, "
+            "tons_thousand, value_million, is_preliminary FROM fact_faf"
+        ),
+        "qcew": (
+            "SELECT area_fips, own_code, industry_code, year, "
+            "annual_avg_estabs, annual_avg_emplvl, total_annual_wages, avg_annual_pay, "
+            "is_suppressed, emp_bal_2024, wages_bal_2024, is_bal_2024, "
+            "emp_bal_2025, wages_bal_2025, is_bal_2025, is_naics22_jump "
+            "FROM fact_qcew WHERE own_code = 5"
+        ),
+        "crosswalk": "SELECT area_fips, faf_region_id FROM xwalk_region_county",
+        "regions": "SELECT faf_region_id, faf_region_name_short, faf_region_name FROM dim_faf_region",
+        "sctg": "SELECT sctg2, commodity_title, storage_class FROM dim_sctg",
+        "cpi": "SELECT year, cpi_u FROM dim_cpi ORDER BY year",
+        "fmcsa": "SELECT * FROM fact_fmcsa_county",
+        "counties": "SELECT area_fips, area_title, state_name FROM dim_county",
+    }
+    conn = get_connection()
+    try:
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message=".*SQLAlchemy connectable.*", category=UserWarning)
+            raw = {name: pd.read_sql(sql, conn) for name, sql in queries.items()}
+    finally:
+        conn.close()
+
+    faf = raw["faf"]
+    qcew = raw["qcew"]
+    crosswalk = raw["crosswalk"]
+    regions = raw["regions"]
+    sctg = raw["sctg"]
+    cpi = raw["cpi"]
+    fmcsa = raw["fmcsa"]
+    counties = raw["counties"]
 
     faf["faf_zone"] = faf["dms_dest"].astype(str).str.zfill(3)
     faf["sctg2"] = faf["sctg2"].astype(str).str.zfill(2)
