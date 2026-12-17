@@ -136,6 +136,28 @@ def compute_lease_cashflows(
     return running / 1e6, steady_ebitda / 1e6, breakeven_util, cum_pv
 
 
+TIER_SHORT = {
+    "Closest to freight (Shortlist)": "Top tier",
+    "Above U.S. benchmark (Selective)": "Above U.S.",
+    "Hiring far ahead of freight": "Hiring ahead",
+    "Small hubs where freight grew faster": "Small hubs",
+    "Other U.S. metros": "Other metros",
+}
+
+
+def fmt_signed_m(val: float, decimals: int = 2) -> str:
+    """Format signed millions with sign before dollar symbol (+$1.96M, -$4.61M)."""
+    sign = "-" if round(val, decimals) < 0 else "+"
+    return f"{sign}${abs(val):.{decimals}f}M"
+
+
+def fmt_cold_jobs(emp: float, rep: int, total: int, *, compact: bool = False) -> str:
+    """Format 6-digit cold-storage jobs so 0 reporting counties reads 'Not published', never '0'."""
+    if int(rep) == 0:
+        return f"Not published (0/{int(total)} cntys)" if compact else f"Not published (0 of {int(total)} counties reporting)"
+    return f"{int(emp):,} ({int(rep)}/{int(total)} cntys)" if compact else f"{emp:,.0f} jobs ({int(rep)} of {int(total)} counties reporting)"
+
+
 def build_market_memo(
     row: pd.Series,
     cnty_sub: pd.DataFrame,
@@ -162,7 +184,7 @@ def build_market_memo(
         "## 2. Staffing and carrier capacity",
         f"- **Workload intensity:** {row['tons_per_worker_end']:,.0f} tons/worker ({row['tons_per_worker_chg_pct']:+.1f}% vs. {yr_start})",
         f"- **BLS real average pay change (CPI-U adjusted):** {row['real_pay_growth_pct']:+.1f}% ({yr_end} nominal avg pay: ${row['avg_pay_end']:,.0f}/yr)",
-        f"- **Refrigerated warehousing (BLS NAICS 493120):** {row['cold_wh_emp']:,.0f} jobs ({int(row['cold_wh_rep_counties'])} of {int(row['zone_total_counties'])} counties reporting)",
+        f"- **Refrigerated warehousing (BLS NAICS 493120):** {fmt_cold_jobs(row['cold_wh_emp'], row['cold_wh_rep_counties'], row['zone_total_counties'])}",
         f"- **Technical & trade schools (NAICS 611519, includes CDL):** {row['trade_school_sites']:,.0f} sites",
         f"- **FMCSA active for-hire carriers:** {row['forhire_carriers']:,.0f} carriers ({row['owner_op_carriers']:,.0f} single-truck owner-operators)",
         f"- **Balanced-panel establishment coverage:** {row['coverage_pct']:.1f}%",
@@ -247,7 +269,7 @@ def show_methodology_dialog(us_stats: dict) -> None:
 def card_header(title: str, caption: str | None = None, *, certified: bool = False):
     with st.container(horizontal=True, vertical_alignment="center"):
         with st.container(gap=None):
-            badge = " :green-badge[:material/verified: Verified]" if certified else ""
+            badge = " :green-badge[:material/calculate: Engine-computed]" if certified else ""
             st.markdown(f"**{title}**{badge}")
             if caption:
                 st.caption(caption)
@@ -310,7 +332,7 @@ with st.container(horizontal=True, vertical_alignment="center"):
         st.title("Warehouse site check", icon=":material/warehouse:", anchor=False)
         st.caption("Demand vs. labor capacity, cargo engineering spec, and lease sensitivity across U.S. freight metros.")
     with st.container(horizontal=True, horizontal_alignment="right", width="content", vertical_alignment="center"):
-        st.badge("Azure MySQL · 2018–2025", icon=":material/database:", color="orange")
+        st.badge("Azure MySQL · 2018–2024", icon=":material/database:", color="orange")
         if st.button("Definitions", icon=":material/menu_book:", type="tertiary"):
             st.session_state["open_defs"] = True
         with st.popover("Methodology filters", icon=":material/tune:"):
@@ -388,6 +410,8 @@ metros_df, top_n_df, us_stats, cnty_df = compute_metro_panel(
     top_n=top_n,
     shortlist_k=shortlist_k,
 )
+metros_df["tier_short"] = metros_df["tier"].map(TIER_SHORT).fillna(metros_df["tier"])
+top_n_df["tier_short"] = top_n_df["tier"].map(TIER_SHORT).fillna(top_n_df["tier"])
 
 if st.session_state.pop("open_defs", False):
     show_methodology_dialog(us_stats)
@@ -413,7 +437,8 @@ def _sync_from_chart_click(event_key: str, source_df: pd.DataFrame) -> None:
             if grp.get("data_indices"):
                 idx = grp["data_indices"][0]
                 tier_name = grp.get("series_name")
-                sub = source_df[source_df["tier"] == tier_name] if tier_name in set(source_df["tier"]) else source_df
+                col_t = "tier_short" if "tier_short" in source_df.columns and tier_name in set(source_df["tier_short"]) else "tier"
+                sub = source_df[source_df[col_t] == tier_name] if tier_name in set(source_df[col_t]) else source_df
                 if 0 <= idx < len(sub):
                     picked = str(sub.iloc[idx]["faf_name"])
                     marker = f"{event_key}:{picked}"
@@ -470,7 +495,11 @@ _emp_series = _q_trend.groupby("year")["emp_bal_2024"].sum().sort_index()
 _emp_spark = [round(float(v / _emp_series.iloc[0] * 100.0), 1) for v in _emp_series] if not _emp_series.empty else None
 
 displayed_n = len(top_n_df)
+above_us_df = top_n_df[top_n_df["gap_log_pts"] >= us_stats["us_gap_log"]]
+top_tier_count = len(above_us_df)
 top_leader = top_n_df[top_n_df["is_shortlist"]].iloc[0] if not top_n_df[top_n_df["is_shortlist"]].empty else top_n_df.iloc[0]
+top_tier_hi = float(above_us_df["gap_log_pts"].max()) if top_tier_count else float(top_leader["gap_log_pts"])
+top_tier_lo = float(above_us_df["gap_log_pts"].min()) if top_tier_count else float(top_leader["gap_log_pts"])
 
 with st.container(horizontal=True):
     st.metric(
@@ -512,18 +541,20 @@ with st.container(horizontal=True):
         border=True,
     )
     st.metric(
-        "Closest to freight",
-        short_label(top_leader["faf_name"]),
-        f"{top_leader['gap_log_pts']:+.1f} pts",
-        delta_description="leader gap index",
+        "Top tier (unranked)",
+        f"{top_tier_count} markets",
+        f"{top_tier_lo:+.1f} to {top_tier_hi:+.1f} pts" if top_tier_count > 1 else f"{top_tier_hi:+.1f} pts",
+        delta_color="off",
+        delta_description="order shifts without 2024",
         border=True,
+        help=f"Top {displayed_n} markets above the U.S. benchmark ({us_stats['us_gap_log']:+.1f} pts); membership holds across tests, order shifts if 2024 is excluded.",
     )
 
 
 # ---------------------------------------------------------------------------
 # 8. EDITORIAL EXECUTIVE BRIEF CARD & TOP-TIER QUICK PILLS
 # ---------------------------------------------------------------------------
-top_tier_df = top_n_df[top_n_df["gap_log_pts"] >= us_stats["us_gap_log"]].head(6)
+top_tier_df = above_us_df.head(6)
 pill_options = top_tier_df["faf_name"].tolist()
 
 
@@ -568,13 +599,17 @@ with st.container(border=True):
 
     b_col1, b_col2 = st.columns([1.45, 1.0], vertical_alignment="center")
     with b_col1:
+        cold_brief_txt = (
+            f"refrigerated-warehousing employment is **not published** (**0 of {int(focus_row['zone_total_counties'])}** counties reporting)."
+            if int(focus_row["cold_wh_rep_counties"]) == 0
+            else f"and **`{int(focus_row['cold_wh_emp']):,}`** refrigerated-warehousing jobs (**{int(focus_row['cold_wh_rep_counties'])} of {int(focus_row['zone_total_counties'])}** counties reporting)."
+        )
         st.markdown(
             f"**{short_label(focus_row['faf_name'])}** moved **{focus_row['tons_k_end']/1000:.1f}M tons** "
             f"(**{focus_row['rail_intermodal_share_pct']:.1f}%** rail + intermodal) with a Hiring vs. Freight Gap of "
             f"**`{focus_row['gap_log_pts']:+.1f}` log pts** vs. the **`{us_stats['us_gap_log']:+.1f}`** U.S. benchmark. "
             f"Real pay moved **`{focus_row['real_pay_growth_pct']:+.1f}%`** ({yr_end} nominal avg **`${focus_row['avg_pay_end']:,.0f}`**); "
-            f"FMCSA lists **`{focus_row['forhire_carriers']:,.0f}`** active for-hire carriers and **`{int(focus_row['cold_wh_emp']):,}`** "
-            f"refrigerated-warehousing jobs (**{int(focus_row['cold_wh_rep_counties'])} of {int(focus_row['zone_total_counties'])}** counties reporting)."
+            f"FMCSA lists **`{focus_row['forhire_carriers']:,.0f}`** active for-hire carriers; {cold_brief_txt}"
         )
     with b_col2:
         if pill_options:
@@ -599,11 +634,11 @@ tab1, tab2, tab3, tab4 = st.tabs([
 ])
 
 TIER_COLORS = {
-    "Closest to freight (Shortlist)": "#1B7837",
-    "Above U.S. benchmark (Selective)": "#008A7B",
-    "Hiring far ahead of freight": "#B91C1C",
-    "Small hubs where freight grew faster": "#0369A1",
-    "Other U.S. metros": "#94A3B8",
+    "Top tier": "#1B7837",
+    "Above U.S.": "#008A7B",
+    "Hiring ahead": "#B91C1C",
+    "Small hubs": "#0369A1",
+    "Other metros": "#94A3B8",
 }
 
 
@@ -617,7 +652,7 @@ with tab1:
     bar_src["tons_m"] = (bar_src["tons_k_end"] / 1000.0).round(1)
     bar_src["tons_log_r"] = bar_src["tons_log_pct"].round(1)
     bar_src["emp_log_r"] = bar_src["emp_log_pct"].round(1)
-    bar_tiers = [t for t in TIER_COLORS if t in set(bar_src["tier"])]
+    bar_tiers = [t for t in TIER_COLORS if t in set(bar_src["tier_short"])]
 
     with c_left:
         with st.container(border=True):
@@ -625,10 +660,10 @@ with tab1:
                 f"Top {displayed_n} markets ranked by gap",
                 "Click any bar to inspect that metro across all tabs.",
             )
-            bar_datasets = [{"source": bar_src[["faf_name", "short_name", "gap_round", "tier", "tons_m", "tons_log_r", "emp_log_r"]]}]
+            bar_datasets = [{"source": bar_src[["faf_name", "short_name", "gap_round", "tier_short", "tons_m", "tons_log_r", "emp_log_r"]]}]
             bar_series = []
             for idx_t, t_name in enumerate(bar_tiers, start=1):
-                bar_datasets.append({"transform": {"type": "filter", "config": {"dimension": "tier", "=": t_name}}})
+                bar_datasets.append({"transform": {"type": "filter", "config": {"dimension": "tier_short", "=": t_name}}})
                 bar_series.append({
                     "type": "bar",
                     "name": t_name,
@@ -655,7 +690,7 @@ with tab1:
             st.echarts_chart(
                 {
                     "tooltip": {"trigger": "item"},
-                    "legend": {"top": 0, "type": "scroll"},
+                    "legend": {"top": 0, "itemGap": 12},
                     "grid": {"left": "30%", "right": "8%", "top": 42, "bottom": 32},
                     "dataset": bar_datasets,
                     "xAxis": {"type": "value", "name": "Gap (log pts)", "nameLocation": "middle", "nameGap": 22},
@@ -675,7 +710,7 @@ with tab1:
     scat_src["tons_log_r"] = scat_src["tons_log_pct"].round(1)
     scat_src["gap_round"] = scat_src["gap_log_pts"].round(1)
     scat_src["tons_m"] = (scat_src["tons_k_end"] / 1000.0).round(1)
-    scat_tiers = [t for t in TIER_COLORS if t in set(scat_src["tier"])]
+    scat_tiers = [t for t in TIER_COLORS if t in set(scat_src["tier_short"])]
 
     with c_right:
         with st.container(border=True):
@@ -683,10 +718,10 @@ with tab1:
                 f"Hiring vs. freight growth across {len(scat_src)} metros",
                 "Bubble area reflects inbound tons; dashed diagonal shows 1:1 parity.",
             )
-            scat_datasets = [{"source": scat_src[["faf_name", "short_name", "emp_log_r", "tons_log_r", "gap_round", "tons_m", "tier"]]}]
+            scat_datasets = [{"source": scat_src[["faf_name", "short_name", "emp_log_r", "tons_log_r", "gap_round", "tons_m", "tier_short"]]}]
             scat_series = []
             for idx_t, t_name in enumerate(scat_tiers, start=1):
-                scat_datasets.append({"transform": {"type": "filter", "config": {"dimension": "tier", "=": t_name}}})
+                scat_datasets.append({"transform": {"type": "filter", "config": {"dimension": "tier_short", "=": t_name}}})
                 scat_series.append({
                     "type": "scatter",
                     "name": t_name,
@@ -704,7 +739,7 @@ with tab1:
             p_hi = round(max(25.0, float(scat_src["tons_log_r"].max()) + 4.0), 1)
             scat_series.append({
                 "type": "line",
-                "name": "1:1 parity (freight = hiring)",
+                "name": "1:1 parity",
                 "showSymbol": False,
                 "lineStyle": {"type": "dashed", "width": 1.4},
                 "data": [[p_lo, p_lo], [p_hi, p_hi]],
@@ -713,7 +748,7 @@ with tab1:
             st.echarts_chart(
                 {
                     "tooltip": {"trigger": "item"},
-                    "legend": {"top": 0, "type": "scroll"},
+                    "legend": {"top": 0, "itemGap": 10},
                     "grid": {"left": "10%", "right": "6%", "top": 46, "bottom": 42},
                     "dataset": scat_datasets,
                     "visualMap": [{
@@ -765,7 +800,7 @@ with tab1:
                         f"{focus_row['gap_log_pts']:+.1f}",
                         f"{focus_row['real_pay_growth_pct']:+.1f}%",
                         f"${focus_row['avg_pay_end']:,.0f}",
-                        f"{int(focus_row['cold_wh_emp']):,} ({int(focus_row['cold_wh_rep_counties'])}/{int(focus_row['zone_total_counties'])} cntys)",
+                        fmt_cold_jobs(focus_row["cold_wh_emp"], focus_row["cold_wh_rep_counties"], focus_row["zone_total_counties"], compact=True),
                         f"{int(focus_row['forhire_carriers']):,}",
                         f"{int(focus_row['trade_school_sites']):,}",
                     ],
@@ -777,7 +812,7 @@ with tab1:
                         f"{comp_row['gap_log_pts']:+.1f}",
                         f"{comp_row['real_pay_growth_pct']:+.1f}%",
                         f"${comp_row['avg_pay_end']:,.0f}",
-                        f"{int(comp_row['cold_wh_emp']):,} ({int(comp_row['cold_wh_rep_counties'])}/{int(comp_row['zone_total_counties'])} cntys)",
+                        fmt_cold_jobs(comp_row["cold_wh_emp"], comp_row["cold_wh_rep_counties"], comp_row["zone_total_counties"], compact=True),
                         f"{int(comp_row['forhire_carriers']):,}",
                         f"{int(comp_row['trade_school_sites']):,}",
                     ],
@@ -878,7 +913,7 @@ with tab2:
     tight_df["short_name"] = tight_df["faf_name"].map(short_label)
     tight_df["tpw_chg_r"] = tight_df["tons_per_worker_chg_pct"].round(1)
     tight_df["pay_chg_r"] = tight_df["real_pay_growth_pct"].round(1)
-    tight_tiers = [t for t in TIER_COLORS if t in set(tight_df["tier"])]
+    tight_tiers = [t for t in TIER_COLORS if t in set(tight_df["tier_short"])]
 
     with t_left:
         with st.container(border=True):
@@ -886,10 +921,10 @@ with tab2:
                 f"Workload change vs. real wage growth ({yr_start}–{yr_end})",
                 f"CPI-U factor {us_stats['cpi_ratio']:.3f}x · Top-right quadrant indicates tightest labor competition.",
             )
-            t_datasets = [{"source": tight_df[["faf_name", "short_name", "tpw_chg_r", "pay_chg_r", "tier", "trade_school_sites"]]}]
+            t_datasets = [{"source": tight_df[["faf_name", "short_name", "tpw_chg_r", "pay_chg_r", "tier_short", "trade_school_sites"]]}]
             t_series = []
             for idx_t, t_name in enumerate(tight_tiers, start=1):
-                t_datasets.append({"transform": {"type": "filter", "config": {"dimension": "tier", "=": t_name}}})
+                t_datasets.append({"transform": {"type": "filter", "config": {"dimension": "tier_short", "=": t_name}}})
                 t_series.append({
                     "type": "scatter",
                     "name": t_name,
@@ -914,7 +949,7 @@ with tab2:
             st.echarts_chart(
                 {
                     "tooltip": {"trigger": "item"},
-                    "legend": {"top": 0, "type": "scroll"},
+                    "legend": {"top": 0, "itemGap": 12},
                     "grid": {"left": "12%", "right": "8%", "top": 46, "bottom": 42},
                     "dataset": t_datasets,
                     "xAxis": {"type": "value", "name": "Tons per worker change (%)", "nameLocation": "middle", "nameGap": 26},
@@ -1115,9 +1150,9 @@ with tab3:
     faf_raw = tables["faf"]
     faf_sub = faf_raw[
         (faf_raw["year"] == yr_end)
-        & (faf_raw["is_preliminary"] == 0)
         & (faf_raw["dms_mode"].isin(selected_modes))
     ].copy()
+    yr_label = f"{yr_end} provisional" if yr_end >= 2024 else str(yr_end)
     faf_mix = faf_sub[inbound_mask(faf_sub, interzone_only, include_export)].merge(
         tables["sctg"], on="sctg2"
     ).merge(
@@ -1134,7 +1169,7 @@ with tab3:
     c_mix, c_drill = st.columns([1.2, 1.0])
     with c_mix:
         with st.container(border=True):
-            hdr_mix = card_header(f"Facility engineering spec by inbound cargo mix ({yr_end})", "Separates perishable cold-chain (SCTG 03, 05) from mixed food (07), secure/high-value, and dry storage.")
+            hdr_mix = card_header(f"Facility engineering spec by inbound cargo mix ({yr_label})", "Separates perishable cold-chain (SCTG 03, 05) from mixed food (07), secure/high-value, and dry storage.")
             inc_bulk = hdr_mix.toggle("Include bulk freight", value=False, key="inc_bulk_toggle")
             mix_work = faf_mix if inc_bulk else faf_mix[faf_mix["storage_class"] != "Bulk (non-warehouse)"]
             classes_order = [
@@ -1143,6 +1178,13 @@ with tab3:
                 "Secure / high-value",
                 "General dry",
             ] + (["Bulk (non-warehouse)"] if inc_bulk else [])
+            class_short = {
+                "Cold-chain (perishable)": "Cold-chain",
+                "Food & beverage (mixed/dry)": "Mixed food",
+                "Secure / high-value": "High-value",
+                "General dry": "General dry",
+                "Bulk (non-warehouse)": "Bulk",
+            }
 
             ordered_names = top_n_df.sort_values("gap_log_pts", ascending=False)["faf_name"].tolist()
             mix_tbl = (
@@ -1150,7 +1192,7 @@ with tab3:
                 .reindex(index=ordered_names, columns=classes_order, fill_value=0.0)
             )
             mix_pct = (mix_tbl.div(mix_tbl.sum(axis=1), axis=0) * 100.0).fillna(0.0).round(1)
-            mix_pct_plot = mix_pct.iloc[::-1].reset_index()
+            mix_pct_plot = mix_pct.iloc[::-1].rename(columns=class_short).reset_index()
             mix_pct_plot["short_name"] = mix_pct_plot["faf_name"].map(short_label)
 
             class_colors = {
@@ -1163,17 +1205,17 @@ with tab3:
             mix_series = [
                 {
                     "type": "bar",
-                    "name": cls,
+                    "name": class_short[cls],
                     "stack": "total",
                     "itemStyle": {"color": class_colors[cls]},
-                    "encode": {"x": cls, "y": "short_name"},
+                    "encode": {"x": class_short[cls], "y": "short_name"},
                 }
                 for cls in classes_order
             ]
             st.echarts_chart(
                 {
                     "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
-                    "legend": {"top": 0, "type": "scroll"},
+                    "legend": {"top": 0, "itemGap": 12},
                     "grid": {"left": "28%", "right": "5%", "top": 42, "bottom": 32},
                     "dataset": {"source": mix_pct_plot},
                     "xAxis": {"type": "value", "min": 0, "max": 100, "name": "Share (%)", "nameLocation": "middle", "nameGap": 22},
@@ -1191,14 +1233,16 @@ with tab3:
             drill_metro = st.selectbox("Inspect top commodities in market", ordered_names, index=drill_idx)
             d_meta = top_n_df[top_n_df["faf_name"] == drill_metro].iloc[0]
 
+            cold_rep_d = int(d_meta["cold_wh_rep_counties"])
+            cold_tot_d = int(d_meta["zone_total_counties"])
             with st.container(horizontal=True):
                 st.metric("Rail + intermodal share", f"{d_meta['rail_intermodal_share_pct']:.1f}%", border=True)
                 st.metric(
                     "Cold storage jobs (493120)",
-                    f"{d_meta['cold_wh_emp']:,.0f}",
-                    f"{int(d_meta['cold_wh_rep_counties'])} of {int(d_meta['zone_total_counties'])} counties",
+                    "Not published" if cold_rep_d == 0 else f"{d_meta['cold_wh_emp']:,.0f}",
+                    f"{cold_rep_d} of {cold_tot_d} counties",
                     delta_color="off",
-                    delta_description="reporting disclosed data",
+                    delta_description="BLS disclosure suppressed" if cold_rep_d == 0 else "reporting disclosed data",
                     border=True,
                 )
 
@@ -1230,7 +1274,7 @@ with tab3:
     # Full-width Mode -> Storage Class Sankey diagram for selected drill market
     with st.container(border=True):
         card_header(
-            f"Freight mode to warehouse storage flow ({short_label(drill_metro)}, {yr_end})",
+            f"Freight mode to warehouse storage flow ({short_label(drill_metro)}, {yr_label})",
             "Maps how Truck (1), Rail (2), and Intermodal (5) flows allocate across warehouse engineering profiles.",
         )
         mode_labels = {"1": "Truck (1)", "2": "Rail (2)", "5": "Intermodal (5)"}
@@ -1342,6 +1386,9 @@ with tab4:
                 height=310,
                 alt=f"Horizontal bar chart of top 10 U.S. freight corridors by warehousable tons moved per payroll dollar in {yr_end}.",
             )
+            st.caption(
+                "Gulf Coast hubs (Lake Charles, Beaumont, Baton Rouge) lead on tons per payroll dollar because heavy chemical and refined-petroleum shipments dominate their mix rather than labor-intensive parcel or cold-chain warehousing."
+            )
 
     # Isolated @st.fragment Lease + Monte Carlo Simulator Card
     @st.fragment
@@ -1407,100 +1454,97 @@ with tab4:
             with st.container(horizontal=True):
                 st.metric("Break-even utilization", f"{short_be:.1f}%", f"${tight_payroll_m:.2f}M/yr", delta_color="off", delta_description="Scen A labor", border=True)
                 st.metric("Prob(Scenario A NPV > 0)", f"{prob_pos:.1f}%", "5,000 trials", delta_color="off", delta_description="Monte Carlo win rate", border=True)
-                st.metric("P50 median NPV (tight)", f"${p50_npv:+.2f}M", f"${short_ebitda_m:+.2f}M/yr", delta_description=f"P10 ${p10[-1]:+.1f}M / P90 ${p90[-1]:+.1f}M", border=True)
-                st.metric("Scenario B 10-yr NPV (oversupplied)", f"${avoid_npv_m:+.2f}M", f"${avoid_ebitda_m:+.2f}M/yr", delta_description="base local wage", border=True)
-                st.metric("Deterministic spread", f"${short_npv_m - avoid_npv_m:+.2f}M", "10-yr gap", delta_color="off", delta_description="Scenario A minus B", border=True)
+                st.metric("P50 median NPV (tight)", fmt_signed_m(p50_npv, 2), f"{fmt_signed_m(short_ebitda_m, 2)}/yr", delta_description=f"P10 {fmt_signed_m(p10[-1], 1)} / P90 {fmt_signed_m(p90[-1], 1)}", border=True)
+                st.metric("Scenario B 10-yr NPV (oversupplied)", fmt_signed_m(avoid_npv_m, 2), f"{fmt_signed_m(avoid_ebitda_m, 2)}/yr", delta_description="base local wage", border=True)
+                st.metric("Deterministic spread", fmt_signed_m(short_npv_m - avoid_npv_m, 2), "10-yr gap", delta_color="off", delta_description="Scenario A minus B", border=True)
 
-            ec1, ec2 = st.columns(2)
-            with ec1:
-                fan_df = pd.DataFrame({
-                    "Year": [f"Yr {y}" for y in range(11)],
-                    "p10": p10,
-                    "width": [round(hi - lo, 2) for lo, hi in zip(p10, p90)],
-                    "P50 Median (Tight)": p50,
-                    "p90": p90,
-                    "Scenario B (Oversupplied)": avoid_cf,
-                })
-                band = {
-                    "type": "line",
-                    "name": "Scenario A P10-P90",
-                    "stack": "band",
-                    "stackStrategy": "all",
-                    "showSymbol": False,
-                    "tooltip": {"show": False},
-                    "lineStyle": {"width": 0},
-                }
-                st.echarts_chart(
-                    {
-                        "title": {"text": "Monte Carlo cumulative NPV fan (P10-P90)", "textStyle": {"fontSize": 13}},
-                        "tooltip": {"trigger": "axis"},
-                        "legend": {"bottom": 0},
-                        "grid": {"left": "12%", "right": "5%", "top": 36, "bottom": 48},
-                        "dataset": {"source": fan_df},
-                        "xAxis": {"type": "category"},
-                        "yAxis": {"type": "value", "name": "$M PV"},
-                        "series": [
-                            {**band, "encode": {"x": "Year", "y": "p10"}},
-                            {**band, "encode": {"x": "Year", "y": "width"}, "areaStyle": {"opacity": 0.22}},
-                            {
-                                "type": "line",
-                                "name": "Scenario A P50",
-                                "encode": {"x": "Year", "y": "P50 Median (Tight)", "tooltip": ["p90", "P50 Median (Tight)", "p10", "Scenario B (Oversupplied)"]},
-                                "lineStyle": {"width": 3},
-                                "markLine": {"symbol": "none", "data": [{"yAxis": 0, "label": {"formatter": "Payback"}}]},
-                            },
-                            {
-                                "type": "line",
-                                "name": "Scenario B (Oversupplied)",
-                                "encode": {"x": "Year", "y": "Scenario B (Oversupplied)"},
-                                "lineStyle": {"width": 2.5, "type": "dashed"},
-                            },
-                        ],
-                    },
-                    height=330,
-                    alt="5,000-trial Monte Carlo P10-P90 cumulative cashflow fan chart comparing Scenario A tight market against Scenario B oversupplied market.",
-                )
+            fan_df = pd.DataFrame({
+                "Year": [f"Yr {y}" for y in range(11)],
+                "p10": p10,
+                "width": [round(hi - lo, 2) for lo, hi in zip(p10, p90)],
+                "P50 Median (Tight)": p50,
+                "p90": p90,
+                "Scenario B (Oversupplied)": avoid_cf,
+            })
+            band = {
+                "type": "line",
+                "name": "Scenario A P10-P90",
+                "stack": "band",
+                "stackStrategy": "all",
+                "showSymbol": False,
+                "tooltip": {"show": False},
+                "lineStyle": {"width": 0},
+            }
+            st.echarts_chart(
+                {
+                    "title": {"text": "Monte Carlo cumulative NPV fan (P10-P90)", "textStyle": {"fontSize": 13}},
+                    "tooltip": {"trigger": "axis"},
+                    "legend": {"bottom": 0},
+                    "grid": {"left": "8%", "right": "4%", "top": 38, "bottom": 48},
+                    "dataset": {"source": fan_df},
+                    "xAxis": {"type": "category"},
+                    "yAxis": {"type": "value", "name": "$M PV"},
+                    "series": [
+                        {**band, "encode": {"x": "Year", "y": "p10"}},
+                        {**band, "encode": {"x": "Year", "y": "width"}, "areaStyle": {"opacity": 0.22}},
+                        {
+                            "type": "line",
+                            "name": "Scenario A P50",
+                            "encode": {"x": "Year", "y": "P50 Median (Tight)", "tooltip": ["p90", "P50 Median (Tight)", "p10", "Scenario B (Oversupplied)"]},
+                            "lineStyle": {"width": 3},
+                            "markLine": {"symbol": "none", "data": [{"yAxis": 0, "label": {"formatter": "Payback"}}]},
+                        },
+                        {
+                            "type": "line",
+                            "name": "Scenario B (Oversupplied)",
+                            "encode": {"x": "Year", "y": "Scenario B (Oversupplied)"},
+                            "lineStyle": {"width": 2.5, "type": "dashed"},
+                        },
+                    ],
+                },
+                height=340,
+                alt="5,000-trial Monte Carlo P10-P90 cumulative cashflow fan chart comparing Scenario A tight market against Scenario B oversupplied market.",
+            )
 
-            with ec2:
-                drivers = [
-                    ("Utilization (±10 pts)",
-                     compute_lease_cashflows(max(50, shortlist_util - 10), 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0],
-                     compute_lease_cashflows(min(100, shortlist_util + 10), 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0]),
-                    ("Revenue / sq ft (±20%)",
-                     compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft * 0.8, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0],
-                     compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft * 1.2, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0]),
-                    ("Rent & OpEx / sq ft (±20%)",
-                     compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft * 1.2, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0],
-                     compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft * 0.8, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0]),
-                    ("Loaded labor pay (±20%)",
-                     compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k * 1.2, capex_m, ramp_months, discount_rate)[0],
-                     compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k * 0.8, capex_m, ramp_months, discount_rate)[0]),
-                    ("Year-0 CapEx (±20%)",
-                     compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m * 1.2, ramp_months, discount_rate)[0],
-                     compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m * 0.8, ramp_months, discount_rate)[0]),
-                ]
-                torn = pd.DataFrame(drivers, columns=["Driver", "Down", "Up"])
-                torn["Downside delta ($M)"] = (torn["Down"] - short_npv_m).round(2)
-                torn["Upside delta ($M)"] = (torn["Up"] - short_npv_m).round(2)
-                torn["Swing"] = (torn["Up"] - torn["Down"]).abs()
-                torn = torn.sort_values("Swing", ascending=True)
+            drivers = [
+                ("Utilization (±10 pts)",
+                 compute_lease_cashflows(max(50, shortlist_util - 10), 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0],
+                 compute_lease_cashflows(min(100, shortlist_util + 10), 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0]),
+                ("Revenue / sq ft (±20%)",
+                 compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft * 0.8, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0],
+                 compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft * 1.2, lease_opex_sqft, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0]),
+                ("Rent & OpEx / sq ft (±20%)",
+                 compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft * 1.2, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0],
+                 compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft * 0.8, headcount, tight_wage_k, capex_m, ramp_months, discount_rate)[0]),
+                ("Loaded labor pay (±20%)",
+                 compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k * 1.2, capex_m, ramp_months, discount_rate)[0],
+                 compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k * 0.8, capex_m, ramp_months, discount_rate)[0]),
+                ("Year-0 CapEx (±20%)",
+                 compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m * 1.2, ramp_months, discount_rate)[0],
+                 compute_lease_cashflows(shortlist_util, 0.0, dc_sqft, rev_per_sqft, lease_opex_sqft, headcount, tight_wage_k, capex_m * 0.8, ramp_months, discount_rate)[0]),
+            ]
+            torn = pd.DataFrame(drivers, columns=["Driver", "Down", "Up"])
+            torn["Downside delta ($M)"] = (torn["Down"] - short_npv_m).round(2)
+            torn["Upside delta ($M)"] = (torn["Up"] - short_npv_m).round(2)
+            torn["Swing"] = (torn["Up"] - torn["Down"]).abs()
+            torn = torn.sort_values("Swing", ascending=True)
 
-                st.echarts_chart(
-                    {
-                        "title": {"text": f"Sensitivity vs. Scenario A base (${short_npv_m:+.2f}M NPV)", "textStyle": {"fontSize": 13}},
-                        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
-                        "legend": {"bottom": 0},
-                        "grid": {"left": "32%", "right": "6%", "top": 36, "bottom": 48},
-                        "dataset": {"source": torn[["Driver", "Downside delta ($M)", "Upside delta ($M)"]]},
-                        "xAxis": {"type": "value", "name": "NPV impact ($M)"},
-                        "yAxis": {"type": "category"},
-                        "series": [
-                            {"type": "bar", "name": "Downside impact", "stack": "s", "itemStyle": {"color": "#B91C1C"}, "encode": {"x": "Downside delta ($M)", "y": "Driver"}},
-                            {"type": "bar", "name": "Upside impact", "stack": "s", "itemStyle": {"color": "#1B7837"}, "encode": {"x": "Upside delta ($M)", "y": "Driver"}},
-                        ],
-                    },
-                    height=330,
-                    alt="Tornado bar chart ranking NPV sensitivity across utilization, revenue, rent, payroll, and Year-0 CapEx.",
-                )
+            st.echarts_chart(
+                {
+                    "title": {"text": f"Sensitivity vs. Scenario A base ({fmt_signed_m(short_npv_m, 2)} NPV)", "textStyle": {"fontSize": 13}},
+                    "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
+                    "legend": {"bottom": 0},
+                    "grid": {"left": "22%", "right": "5%", "top": 38, "bottom": 48},
+                    "dataset": {"source": torn[["Driver", "Downside delta ($M)", "Upside delta ($M)"]]},
+                    "xAxis": {"type": "value", "name": "NPV impact ($M)"},
+                    "yAxis": {"type": "category"},
+                    "series": [
+                        {"type": "bar", "name": "Downside impact", "stack": "s", "itemStyle": {"color": "#B91C1C"}, "encode": {"x": "Downside delta ($M)", "y": "Driver"}},
+                        {"type": "bar", "name": "Upside impact", "stack": "s", "itemStyle": {"color": "#1B7837"}, "encode": {"x": "Upside delta ($M)", "y": "Driver"}},
+                    ],
+                },
+                height=310,
+                alt="Tornado bar chart ranking NPV sensitivity across utilization, revenue, rent, payroll, and Year-0 CapEx.",
+            )
 
     render_lease_simulator(selected_market, default_wage)
