@@ -20,10 +20,23 @@ CONFIG_CANDIDATES = (
 )
 
 
-def _ssl_context() -> ssl.SSLContext:
+def _resolve_ca_path(ca_path: str) -> str:
+    """Resolve a CA certificate path, treating relative paths as project-root relative."""
+    p = Path(ca_path)
+    if p.is_absolute() or p.is_file():
+        return str(p)
+    rel = PROJECT_DIR / p
+    return str(rel) if rel.is_file() else ca_path
+
+
+def _ssl_context(ca_path: str | None = None) -> ssl.SSLContext:
     """Build TLS context matching Azure / Aiven MySQL requirements."""
-    if os.getenv("MYSQL_SSL_CA"):
-        return ssl.create_default_context(cafile=os.environ["MYSQL_SSL_CA"])
+    resolved = ca_path or os.getenv("MYSQL_SSL_CA")
+    if resolved:
+        ctx = ssl.create_default_context(cafile=_resolve_ca_path(resolved))
+        ctx.check_hostname = True
+        ctx.verify_mode = ssl.CERT_REQUIRED
+        return ctx
     ssl_context = ssl.create_default_context()
     ssl_context.check_hostname = False
     ssl_context.verify_mode = ssl.CERT_NONE
@@ -31,7 +44,7 @@ def _ssl_context() -> ssl.SSLContext:
 
 
 def _read_db_params() -> dict:
-    """Resolve host, port, user, password, and database from DATABASE_URL or config files."""
+    """Resolve host, port, user, password, database, and optional ssl_ca."""
     if os.getenv("DATABASE_URL"):
         parsed = urlparse(os.environ["DATABASE_URL"])
         return {
@@ -40,6 +53,7 @@ def _read_db_params() -> dict:
             "user": unquote(parsed.username or ""),
             "password": unquote(parsed.password or ""),
             "database": parsed.path.lstrip("/"),
+            "ssl_ca": os.getenv("MYSQL_SSL_CA"),
         }
 
     config_file = next((p for p in CONFIG_CANDIDATES if p.is_file()), None)
@@ -59,6 +73,7 @@ def _read_db_params() -> dict:
         "user": settings["DB_USER"],
         "password": settings["DB_PASSWORD"],
         "database": settings["DB_NAME"],
+        "ssl_ca": os.getenv("MYSQL_SSL_CA") or settings.get("MYSQL_SSL_CA"),
     }
 
 
@@ -71,7 +86,7 @@ def get_connection():
         user=params["user"],
         password=params["password"],
         database=params["database"],
-        ssl=_ssl_context(),
+        ssl=_ssl_context(params.get("ssl_ca")),
     )
 
 
@@ -89,4 +104,4 @@ def get_engine():
         port=params["port"],
         database=params["database"],
     )
-    return create_engine(url, connect_args={"ssl": _ssl_context()})
+    return create_engine(url, connect_args={"ssl": _ssl_context(params.get("ssl_ca"))})
