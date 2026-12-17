@@ -139,7 +139,30 @@ def main():
     ]
     mix.reset_index().to_csv(OUT / "facility_mix.csv", index=False)
 
-    # 7. meta.json
+    # 7. Settings switcher: run the engine once per combination of settings.
+    #    The dashboard only switches between these results; it never recomputes.
+    sc_markets, sc_meta = [], []
+    for end_yr in (2023, 2024):
+        for mode_key, modes in (("all", ("1", "2", "5")), ("truck", ("1",))):
+            for local_key, interzone in (("excl", True), ("incl", False)):
+                for top_n_val in (10, 15, 20):
+                    sid = f"e{end_yr}_{mode_key}_{local_key}_{top_n_val}"
+                    run = {**SETTINGS, "end_yr": end_yr, "modes": modes, "interzone_only": interzone, "top_n": top_n_val}
+                    m_all, _, u, _ = compute_metro_panel(tables, **run)
+                    mm = m_all[m_all["is_metro"]].copy()
+                    mm.insert(0, "scenario", sid)
+                    sc_markets.append(mm[["scenario"] + keep])
+                    top = mm[mm["is_top_n"]]
+                    sc_meta.append({
+                        "scenario": sid, "end_yr": end_yr, "modes": mode_key, "local_flows": local_key, "top_n": top_n_val,
+                        "us_tons_log": u["us_tons_log"], "us_emp_log": u["us_emp_log"], "us_gap_log": u["us_gap_log"],
+                        "top_n_share": u["top_n_share"],
+                        "top_tier_count": int((top["gap_log_pts"] > u["us_gap_log"]).sum()),
+                    })
+    pd.concat(sc_markets).to_csv(OUT / "scenarios_markets.csv", index=False)
+    pd.DataFrame(sc_meta).to_csv(OUT / "scenarios_meta.csv", index=False)
+
+    # 8. meta.json
     meta = {
         "built_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "commit": git_commit(),
