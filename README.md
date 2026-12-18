@@ -78,3 +78,23 @@ New source data (a fresh QCEW or FAF release) still goes through the build scrip
 
 - Database credentials stay strictly local in `CrossWalk/db_config.env` (git-ignored).
 - Raw multi-hundred-MB federal ZIP/CSV source extracts remain excluded via `.gitignore`; compact derived CSVs are tracked for reproducibility.
+
+## Work With Me
+
+This project screens U.S. metros for distribution-center siting, labor
+tightness and CDL training demand using only free public data and free
+cloud tools. I'm actively expanding it: more data sources, deeper
+county-level scoring, and custom market studies.
+
+- **Industrial developers, 3PLs, site selectors, or CDL schools:** if you
+  want this analysis run for your markets or tailored to your questions,
+  let's talk.
+- **Data folks:** ideas, bug reports and pull requests are welcome.
+  Open an [issue](../../issues) to start.
+
+**Contact:** Habib Chowdhury · [LinkedIn](https://www.linkedin.com/in/habib-chowdhury-a9985b262) · jituchow0080@gmail.com
+
+## Credits
+
+Originally built as a Texas A&M MS Analytics team project with
+Jesus Castro and James Sheppard.
