@@ -111,7 +111,7 @@ selects only those two columns.
 
 ### How the keys relate in MySQL
 
-The table definition is in [schema_mysql.sql](../QCEW/schema_mysql.sql). In
+The table definition is in [schema_mysql.sql](../sql/schema_mysql.sql). In
 `xwalk_region_county`:
 
 | Bridge-table column | Key role | References |
@@ -154,7 +154,7 @@ the county crosswalk.
 ## Load into MySQL (optional)
 
 The loader expects the existing `xwalk_region_county` table from
-`QCEW/schema_mysql.sql`, plus already-loaded `dim_county` and
+`sql/schema_mysql.sql`, plus already-loaded `dim_county` and
 `dim_faf_region` dimension tables. It reads `db_config.env` from this
 folder with `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`.
 Keep that credential file private; it is excluded from Git.

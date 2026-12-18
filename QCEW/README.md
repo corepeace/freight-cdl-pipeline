@@ -175,23 +175,17 @@ Make sure `db_config.env` is in this folder and contains `DB_HOST`,
 | `download_raw_qcew.py` | Downloads the original annual QCEW CSVs into `raw data source/`. |
 | `clean_qcew.py` | Active BLS downloader and CSV-preparation script. |
 | `load_qcew_normalized.py` | Loads the three prepared QCEW CSVs into cloud MySQL. |
-| `schema_mysql.sql` | Creates the normalized project schema, including QCEW, FAF, and crosswalk tables. |
+| `schema_mysql.sql` | Creates the normalized project schema in [`../sql/schema_mysql.sql`](../sql/schema_mysql.sql), including QCEW, FAF, and crosswalk tables. |
 | `db_config.env` | Private database connection settings. Do not share or commit. |
 | `fact_qcew_2018_2023.csv` | QCEW fact data: one row per county, ownership, industry, and year. |
 | `dim_county.csv` | County FIPS codes and county/state names. |
 | `dim_naics.csv` | NAICS codes and industry titles. |
 | `qcew_2024_2025_combined_freight_labor.csv` | Separate 2024–2025 combined extract; not read by the normalized loader. |
-| `ARCHIVE/` | Older processing script and a combined 2024–2025 extract for reference. |
 
-The two preparation scripts that were previously in the main folder are not
-both part of the current run sequence. `clean_qcew.py` is the documented
-current workflow; see `ARCHIVE/process_combined_qcew.py` only if you need to
-refer back to the older processing version.
+The active preparation workflow is `clean_qcew.py`.
 
 The original 2024 and 2025 annual single-file extracts are not included in the
-repository because each is larger than GitHub's 100 MB per-file limit. The
-archived combined extract is retained because it is smaller; it is not an
-input to the current loader.
+repository because each is larger than GitHub's 100 MB per-file limit.
 
 ## How QCEW fits the platform architecture
 
@@ -217,6 +211,4 @@ dim_county.csv
 fact_qcew_2018_2023.csv
 ```
 
-`qcew_2024_2025_combined_freight_labor.csv` and the files in `ARCHIVE/` may
-still be useful for other analyses or historical reference, but they are not
-inputs to `load_qcew_normalized.py`.
+`qcew_2024_2025_combined_freight_labor.csv` is retained only for separate ad-hoc inspection and is not an input to `load_qcew_normalized.py`.

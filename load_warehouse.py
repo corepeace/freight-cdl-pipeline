@@ -16,9 +16,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "Question"))
 from db_conn import get_engine  # noqa: E402
 
-SCHEMA_FILE = (
-    ROOT / "FINAL_SUBMISSION" / "Relational Database Schema & Data Staging" / "schema_mysql.sql"
-)
+SCHEMA_FILE = ROOT / "sql" / "schema_mysql.sql"
 
 
 def execute_ddl(conn, sql_path: Path):

@@ -2,7 +2,7 @@
 
 > **Executive Summary:** Between **2018 and 2024**, warehousable U.S. inter-zone freight plus arriving gateway imports (truck + rail + intermodal; excluding bulk gravel, coal, crude, and live animals) slipped **−2.3 log pts** while logistics hiring surged **+23.7 log pts** (warehousing **+52.2 log pts**), placing the U.S. **Hiring vs. Freight Gap** at **−26.1 log pts**. Powered by a **71.32 MB Azure Database for MySQL 8.0** star schema integrating **BTS FAF5.7.1 (2018–2024)**, **BLS QCEW (2018–2025)**, **BLS CPI-U (2018–2025)**, and **DOT FMCSA Motor Carrier Census**, this platform identifies an unranked six-market top tier (**Minneapolis, Northern New Jersey, Boston, Columbus OH, New York NY Part, and Chicago**) alongside fragmented carrier dynamics (**756,406** for-hire single-truck owner-operators, `65.0%` of `1,164,325` active for-hire USDOT carriers).
 
-Start with [**`INDUSTRY_BRIEF.md`**](./INDUSTRY_BRIEF.md), launch [**`dashboard_app.py`**](./dashboard_app.py) (`.\.venv\Scripts\streamlit.exe run dashboard_app.py`), or inspect the analytical suite in [**`Question/README.md`**](./Question/README.md).
+Start with [**`INDUSTRY_BRIEF.md`**](./INDUSTRY_BRIEF.md), launch [**`dashboard_app.py`**](./dashboard_app.py) (`.\.venv\Scripts\streamlit.exe run dashboard_app.py`), explore [**`analysis_walkthrough.ipynb`**](./analysis_walkthrough.ipynb), or inspect the analytical suite in [**`Question/README.md`**](./Question/README.md).
 
 > [!IMPORTANT]
 > **Exploring technical & trade schools (NAICS 611519, includes CDL)?** See
@@ -13,7 +13,7 @@ Start with [**`INDUSTRY_BRIEF.md`**](./INDUSTRY_BRIEF.md), launch [**`dashboard_
 - **BTS / FHWA FAF5.7.1 (2018–2024):** Filtered in Pandas via [`FAF_BTS/build_faf_enterprise.py`](./FAF_BTS/build_faf_enterprise.py) to modes `1` (Truck), `2` (Rail), and `5` (Intermodal/Multiple), keeping three explicit flow types (`domestic`, `import`, `export_staging`) and inter-zone vs. intrazone flags (`is_interzone`). Inbound = `(flow_type = 'domestic' AND is_interzone = 1) OR flow_type = 'import'` so gateway imports at Los Angeles, Northern NJ, and Houston remain intact (`fact_faf`: `350,145` rows).
 - **BLS QCEW & CPI-U (2018–2025):** Pulled via official BLS APIs using [`QCEW/build_qcew_enterprise.py`](./QCEW/build_qcew_enterprise.py) covering NAICS `484`, `493`, `493110`, `493120` (refrigerated warehousing), `561320`, and `611519` with canonical balanced-panel columns (`is_bal_2024`, `is_bal_2025`, `is_naics22_jump`) and annual `dim_cpi`.
 - **DOT FMCSA Motor Carrier Census:** Filtered to active US authorized **for-hire** carriers (`classdef like '%AUTHORIZED FOR HIRE%'`, `power_units 1–20,000` with driver-ratio validation excluding GVWR typos) across `3,119` counties (`1,164,325` active for-hire carriers, `756,406` single-truck owner-ops, balanced 2023–2025 new-entrant counts `115.0k / 108.4k / 109.6k`). Built in [`QCEW/build_fmcsa_county.py`](./QCEW/build_fmcsa_county.py).
-- **Azure Database for MySQL 8.0 (`71.32 MB` total):** Canonical 10-table star schema in [`FINAL_SUBMISSION/Relational Database Schema & Data Staging/schema_mysql.sql`](./FINAL_SUBMISSION/Relational%20Database%20Schema%20%26%20Data%20Staging/schema_mysql.sql) loaded cleanly via [`load_warehouse.py`](./load_warehouse.py).
+- **Azure Database for MySQL 8.0 (`71.32 MB` total):** Canonical 10-table star schema in [`sql/schema_mysql.sql`](./sql/schema_mysql.sql) (see [`sql/README.md`](./sql/README.md)) loaded cleanly via [`load_warehouse.py`](./load_warehouse.py).
 
 ## Local Rebuild Setup & Environment Variables
 
@@ -65,7 +65,7 @@ The engine can read the CSVs committed to this repo instead of MySQL. Set `DATA_
 
 **Deploy the app on Streamlit Community Cloud**
 
-1. Sign in at share.streamlit.io with GitHub and allow private-repo access.
+1. Sign in at share.streamlit.io with GitHub.
 2. Create an app from `corepeace/freight-cdl-pipeline`, branch `main`, main file `dashboard_app.py`.
 3. Under **Advanced settings → Secrets**, add `DATA_SOURCE = "files"`.
 4. Deploy. Dependencies come from `requirements.txt` in the repo root.
