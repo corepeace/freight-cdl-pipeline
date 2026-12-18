@@ -1,61 +1,61 @@
 variant,faf_zone,faf_name,gap_log_pts,tier,us_gap_log
-default,271,Minneapolis-St. Paul MN-WI (MN Part),-6.789159795715868,Closest to freight (Shortlist),-26.05609783943216
-default,341,New York NY-NJ-CT-PA (NJ Part),-8.398099319369198,Closest to freight (Shortlist),-26.05609783943216
-default,251,Boston MA-RI-NH-CT (MA Part),-9.748221849150948,Closest to freight (Shortlist),-26.05609783943216
-default,393,Columbus OH,-11.716961541637719,Closest to freight (Shortlist),-26.05609783943216
-default,363,New York NY-NJ-CT-PA (NY Part),-13.504509024739562,Closest to freight (Shortlist),-26.05609783943216
-default,171,Chicago IL-IN-WI (IL Part),-15.430199524907485,Above U.S. benchmark (Selective),-26.05609783943216
-default,484,Dallas-Fort Worth TX-OK (TX Part),-28.777013402860703,Hiring far ahead of freight,-26.05609783943216
-default,486,Houston TX,-34.90682298201812,Hiring far ahead of freight,-26.05609783943216
-default,131,Atlanta GA,-38.37059442620487,Hiring far ahead of freight,-26.05609783943216
-default,064,San Francisco CA,-38.99566996837504,Hiring far ahead of freight,-26.05609783943216
-default,531,Seattle WA,-39.735935052528674,Hiring far ahead of freight,-26.05609783943216
-default,061,Los Angeles CA,-39.803520703228685,Hiring far ahead of freight,-26.05609783943216
-default,261,Detroit MI,-45.36412084185627,Hiring far ahead of freight,-26.05609783943216
-default,392,Cleveland OH,-45.76949741269624,Hiring far ahead of freight,-26.05609783943216
-default,122,Miami FL,-51.432079649509916,Hiring far ahead of freight,-26.05609783943216
-end_2023,251,Boston MA-RI-NH-CT (MA Part),-10.442174172518502,Closest to freight (Shortlist),-29.23505955694607
-end_2023,393,Columbus OH,-12.24851235240424,Closest to freight (Shortlist),-29.23505955694607
-end_2023,271,Minneapolis-St. Paul MN-WI (MN Part),-12.695637666019632,Closest to freight (Shortlist),-29.23505955694607
-end_2023,363,New York NY-NJ-CT-PA (NY Part),-14.465780726347713,Closest to freight (Shortlist),-29.23505955694607
-end_2023,341,New York NY-NJ-CT-PA (NJ Part),-17.28493396221994,Closest to freight (Shortlist),-29.23505955694607
-end_2023,171,Chicago IL-IN-WI (IL Part),-17.368384572017945,Above U.S. benchmark (Selective),-29.23505955694607
-end_2023,484,Dallas-Fort Worth TX-OK (TX Part),-32.1175218905836,Hiring far ahead of freight,-29.23505955694607
-end_2023,486,Houston TX,-36.15202943569213,Hiring far ahead of freight,-29.23505955694607
-end_2023,531,Seattle WA,-38.00889392505756,Hiring far ahead of freight,-29.23505955694607
-end_2023,061,Los Angeles CA,-40.57484442458222,Hiring far ahead of freight,-29.23505955694607
-end_2023,131,Atlanta GA,-41.672740138287345,Hiring far ahead of freight,-29.23505955694607
-end_2023,064,San Francisco CA,-42.177468870500704,Hiring far ahead of freight,-29.23505955694607
-end_2023,392,Cleveland OH,-46.4744035723439,Hiring far ahead of freight,-29.23505955694607
-end_2023,261,Detroit MI,-47.08378316693344,Hiring far ahead of freight,-29.23505955694607
-end_2023,122,Miami FL,-53.00533669205797,Hiring far ahead of freight,-29.23505955694607
-truck_only,271,Minneapolis-St. Paul MN-WI (MN Part),-6.3161692541308625,Closest to freight (Shortlist),-26.027880367767303
-truck_only,341,New York NY-NJ-CT-PA (NJ Part),-9.089875979702848,Closest to freight (Shortlist),-26.027880367767303
-truck_only,251,Boston MA-RI-NH-CT (MA Part),-9.497890537004594,Closest to freight (Shortlist),-26.027880367767303
-truck_only,393,Columbus OH,-11.169444208326745,Closest to freight (Shortlist),-26.027880367767303
-truck_only,363,New York NY-NJ-CT-PA (NY Part),-12.924934219555647,Closest to freight (Shortlist),-26.027880367767303
-truck_only,171,Chicago IL-IN-WI (IL Part),-16.698041344251482,Above U.S. benchmark (Selective),-26.027880367767303
-truck_only,484,Dallas-Fort Worth TX-OK (TX Part),-29.088975728330958,Hiring far ahead of freight,-26.027880367767303
-truck_only,486,Houston TX,-34.43279419897442,Hiring far ahead of freight,-26.027880367767303
-truck_only,064,San Francisco CA,-37.55747349163753,Hiring far ahead of freight,-26.027880367767303
-truck_only,421,Philadelphia PA-NJ-DE-MD (PA Part),-37.99360870944395,Hiring far ahead of freight,-26.027880367767303
-truck_only,061,Los Angeles CA,-38.18531894114628,Hiring far ahead of freight,-26.027880367767303
-truck_only,131,Atlanta GA,-38.598138328341285,Hiring far ahead of freight,-26.027880367767303
-truck_only,392,Cleveland OH,-45.20050123040663,Hiring far ahead of freight,-26.027880367767303
-truck_only,261,Detroit MI,-46.302344247609355,Hiring far ahead of freight,-26.027880367767303
-truck_only,122,Miami FL,-50.96131264606529,Hiring far ahead of freight,-26.027880367767303
-incl_intrazone,271,Minneapolis-St. Paul MN-WI (MN Part),-6.743204005298606,Closest to freight (Shortlist),-26.03092728381296
-incl_intrazone,341,New York NY-NJ-CT-PA (NJ Part),-9.377939979765717,Closest to freight (Shortlist),-26.03092728381296
-incl_intrazone,251,Boston MA-RI-NH-CT (MA Part),-10.162716746154022,Closest to freight (Shortlist),-26.03092728381296
-incl_intrazone,393,Columbus OH,-12.462896846514585,Closest to freight (Shortlist),-26.03092728381296
-incl_intrazone,363,New York NY-NJ-CT-PA (NY Part),-14.055981718719913,Closest to freight (Shortlist),-26.03092728381296
-incl_intrazone,171,Chicago IL-IN-WI (IL Part),-15.09101613850169,Above U.S. benchmark (Selective),-26.03092728381296
-incl_intrazone,484,Dallas-Fort Worth TX-OK (TX Part),-29.370881596696037,Hiring far ahead of freight,-26.03092728381296
-incl_intrazone,486,Houston TX,-36.98691154766727,Hiring far ahead of freight,-26.03092728381296
-incl_intrazone,531,Seattle WA,-38.26849075655825,Hiring far ahead of freight,-26.03092728381296
-incl_intrazone,064,San Francisco CA,-38.77247772267024,Hiring far ahead of freight,-26.03092728381296
-incl_intrazone,061,Los Angeles CA,-40.12036588918781,Hiring far ahead of freight,-26.03092728381296
-incl_intrazone,131,Atlanta GA,-40.227843199568106,Hiring far ahead of freight,-26.03092728381296
-incl_intrazone,392,Cleveland OH,-45.29012442987381,Hiring far ahead of freight,-26.03092728381296
-incl_intrazone,261,Detroit MI,-45.900039267883045,Hiring far ahead of freight,-26.03092728381296
-incl_intrazone,122,Miami FL,-51.930618349136054,Hiring far ahead of freight,-26.03092728381296
+default,271,Minneapolis-St. Paul MN-WI (MN Part),-6.789160,Closest to freight (Shortlist),-26.056098
+default,341,New York NY-NJ-CT-PA (NJ Part),-8.398099,Closest to freight (Shortlist),-26.056098
+default,251,Boston MA-RI-NH-CT (MA Part),-9.748222,Closest to freight (Shortlist),-26.056098
+default,393,Columbus OH,-11.716962,Closest to freight (Shortlist),-26.056098
+default,363,New York NY-NJ-CT-PA (NY Part),-13.504509,Closest to freight (Shortlist),-26.056098
+default,171,Chicago IL-IN-WI (IL Part),-15.430200,Above U.S. benchmark (Selective),-26.056098
+default,484,Dallas-Fort Worth TX-OK (TX Part),-28.777013,Hiring far ahead of freight,-26.056098
+default,486,Houston TX,-34.906823,Hiring far ahead of freight,-26.056098
+default,131,Atlanta GA,-38.370594,Hiring far ahead of freight,-26.056098
+default,064,San Francisco CA,-38.995670,Hiring far ahead of freight,-26.056098
+default,531,Seattle WA,-39.735935,Hiring far ahead of freight,-26.056098
+default,061,Los Angeles CA,-39.803521,Hiring far ahead of freight,-26.056098
+default,261,Detroit MI,-45.364121,Hiring far ahead of freight,-26.056098
+default,392,Cleveland OH,-45.769497,Hiring far ahead of freight,-26.056098
+default,122,Miami FL,-51.432080,Hiring far ahead of freight,-26.056098
+end_2023,251,Boston MA-RI-NH-CT (MA Part),-10.442174,Closest to freight (Shortlist),-29.235060
+end_2023,393,Columbus OH,-12.248512,Closest to freight (Shortlist),-29.235060
+end_2023,271,Minneapolis-St. Paul MN-WI (MN Part),-12.695638,Closest to freight (Shortlist),-29.235060
+end_2023,363,New York NY-NJ-CT-PA (NY Part),-14.465781,Closest to freight (Shortlist),-29.235060
+end_2023,341,New York NY-NJ-CT-PA (NJ Part),-17.284934,Closest to freight (Shortlist),-29.235060
+end_2023,171,Chicago IL-IN-WI (IL Part),-17.368385,Above U.S. benchmark (Selective),-29.235060
+end_2023,484,Dallas-Fort Worth TX-OK (TX Part),-32.117522,Hiring far ahead of freight,-29.235060
+end_2023,486,Houston TX,-36.152029,Hiring far ahead of freight,-29.235060
+end_2023,531,Seattle WA,-38.008894,Hiring far ahead of freight,-29.235060
+end_2023,061,Los Angeles CA,-40.574844,Hiring far ahead of freight,-29.235060
+end_2023,131,Atlanta GA,-41.672740,Hiring far ahead of freight,-29.235060
+end_2023,064,San Francisco CA,-42.177469,Hiring far ahead of freight,-29.235060
+end_2023,392,Cleveland OH,-46.474404,Hiring far ahead of freight,-29.235060
+end_2023,261,Detroit MI,-47.083783,Hiring far ahead of freight,-29.235060
+end_2023,122,Miami FL,-53.005337,Hiring far ahead of freight,-29.235060
+truck_only,271,Minneapolis-St. Paul MN-WI (MN Part),-6.316169,Closest to freight (Shortlist),-26.027880
+truck_only,341,New York NY-NJ-CT-PA (NJ Part),-9.089876,Closest to freight (Shortlist),-26.027880
+truck_only,251,Boston MA-RI-NH-CT (MA Part),-9.497891,Closest to freight (Shortlist),-26.027880
+truck_only,393,Columbus OH,-11.169444,Closest to freight (Shortlist),-26.027880
+truck_only,363,New York NY-NJ-CT-PA (NY Part),-12.924934,Closest to freight (Shortlist),-26.027880
+truck_only,171,Chicago IL-IN-WI (IL Part),-16.698041,Above U.S. benchmark (Selective),-26.027880
+truck_only,484,Dallas-Fort Worth TX-OK (TX Part),-29.088976,Hiring far ahead of freight,-26.027880
+truck_only,486,Houston TX,-34.432794,Hiring far ahead of freight,-26.027880
+truck_only,064,San Francisco CA,-37.557473,Hiring far ahead of freight,-26.027880
+truck_only,421,Philadelphia PA-NJ-DE-MD (PA Part),-37.993609,Hiring far ahead of freight,-26.027880
+truck_only,061,Los Angeles CA,-38.185319,Hiring far ahead of freight,-26.027880
+truck_only,131,Atlanta GA,-38.598138,Hiring far ahead of freight,-26.027880
+truck_only,392,Cleveland OH,-45.200501,Hiring far ahead of freight,-26.027880
+truck_only,261,Detroit MI,-46.302344,Hiring far ahead of freight,-26.027880
+truck_only,122,Miami FL,-50.961313,Hiring far ahead of freight,-26.027880
+incl_intrazone,271,Minneapolis-St. Paul MN-WI (MN Part),-6.743204,Closest to freight (Shortlist),-26.030927
+incl_intrazone,341,New York NY-NJ-CT-PA (NJ Part),-9.377940,Closest to freight (Shortlist),-26.030927
+incl_intrazone,251,Boston MA-RI-NH-CT (MA Part),-10.162717,Closest to freight (Shortlist),-26.030927
+incl_intrazone,393,Columbus OH,-12.462897,Closest to freight (Shortlist),-26.030927
+incl_intrazone,363,New York NY-NJ-CT-PA (NY Part),-14.055982,Closest to freight (Shortlist),-26.030927
+incl_intrazone,171,Chicago IL-IN-WI (IL Part),-15.091016,Above U.S. benchmark (Selective),-26.030927
+incl_intrazone,484,Dallas-Fort Worth TX-OK (TX Part),-29.370882,Hiring far ahead of freight,-26.030927
+incl_intrazone,486,Houston TX,-36.986912,Hiring far ahead of freight,-26.030927
+incl_intrazone,531,Seattle WA,-38.268491,Hiring far ahead of freight,-26.030927
+incl_intrazone,064,San Francisco CA,-38.772478,Hiring far ahead of freight,-26.030927
+incl_intrazone,061,Los Angeles CA,-40.120366,Hiring far ahead of freight,-26.030927
+incl_intrazone,131,Atlanta GA,-40.227843,Hiring far ahead of freight,-26.030927
+incl_intrazone,392,Cleveland OH,-45.290124,Hiring far ahead of freight,-26.030927
+incl_intrazone,261,Detroit MI,-45.900039,Hiring far ahead of freight,-26.030927
+incl_intrazone,122,Miami FL,-51.930618,Hiring far ahead of freight,-26.030927

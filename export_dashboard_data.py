@@ -79,7 +79,7 @@ def main():
         "cold_wh_emp", "cold_wh_rep_counties", "zone_total_counties", "naics22_jump_counties",
         "trade_school_sites", "forhire_carriers", "owner_op_carriers", "new_carriers_2024",
     ]
-    markets[keep].sort_values("tonnage_rank").to_csv(OUT / "markets.csv", index=False)
+    markets[keep].sort_values("tonnage_rank").to_csv(OUT / "markets.csv", index=False, float_format="%.6f")
 
     # 3. counties.csv: counties inside metro zones, with names
     names = tables["counties"][["area_fips", "area_title", "state_name"]]
@@ -89,7 +89,7 @@ def main():
         "area_fips", "area_title", "state_name", "faf_zone",
         "emp_start", "emp_end", "emp_log_chg", "pay_end", "real_pay_chg_pct",
         "forhire_carriers", "owner_op_carriers", "new_carriers_2024",
-    ]].to_csv(OUT / "counties.csv", index=False)
+    ]].to_csv(OUT / "counties.csv", index=False, float_format="%.6f")
 
     # 4. national_trend.csv: one fixed balanced panel (is_bal_2024) for every year
     faf, sctg, q = tables["faf"], tables["sctg"], tables["qcew"]
@@ -107,7 +107,7 @@ def main():
     for col in list(trend.columns):
         trend[col + "_index"] = trend[col] / trend[col].iloc[0] * 100
     trend["is_preliminary"] = trend.index >= 2024  # FAF 2024 is provisional
-    trend.reset_index().rename(columns={"index": "year"}).to_csv(OUT / "national_trend.csv", index=False)
+    trend.reset_index().rename(columns={"index": "year"}).to_csv(OUT / "national_trend.csv", index=False, float_format="%.6f")
 
     # 5. sensitivity.csv: does the top tier hold under other settings?
     variants = {
@@ -125,7 +125,7 @@ def main():
                 "gap_log_pts": r["gap_log_pts"], "tier": r["tier"],
                 "us_gap_log": u["us_gap_log"],
             })
-    pd.DataFrame(rows).to_csv(OUT / "sensitivity.csv", index=False)
+    pd.DataFrame(rows).to_csv(OUT / "sensitivity.csv", index=False, float_format="%.6f")
 
     # 6. facility_mix.csv: end-year inbound tons by storage class, metro zones
     fe = f[(f["year"] == END_YR) & f["faf_zone"].isin(metro_zones)]
@@ -138,7 +138,7 @@ def main():
         )
         for c in mix.columns
     ]
-    mix.reset_index().to_csv(OUT / "facility_mix.csv", index=False)
+    mix.reset_index().to_csv(OUT / "facility_mix.csv", index=False, float_format="%.6f")
 
     # 7. Settings switcher: run the engine once per combination of settings.
     #    The dashboard only switches between these results; it never recomputes.
@@ -160,8 +160,8 @@ def main():
                         "top_n_share": u["top_n_share"],
                         "top_tier_count": int((top["gap_log_pts"] > u["us_gap_log"]).sum()),
                     })
-    pd.concat(sc_markets).to_csv(OUT / "scenarios_markets.csv", index=False)
-    pd.DataFrame(sc_meta).to_csv(OUT / "scenarios_meta.csv", index=False)
+    pd.concat(sc_markets).to_csv(OUT / "scenarios_markets.csv", index=False, float_format="%.6f")
+    pd.DataFrame(sc_meta).to_csv(OUT / "scenarios_meta.csv", index=False, float_format="%.6f")
 
     # 8. meta.json
     meta = {

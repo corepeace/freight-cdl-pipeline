@@ -3,6 +3,7 @@ Warehouse site check — Interactive freight demand, labor capacity, and
 lease economics explorer powered by Azure MySQL and Question/analytics_core.py.
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -19,6 +20,8 @@ if str(QUESTION_DIR) not in sys.path:
 
 from analytics_core import compute_metro_panel, load_warehouse_tables  # noqa: E402
 
+DATA_LABEL = "Repo data" if os.getenv("DATA_SOURCE", "").lower() == "files" else "Azure MySQL"
+
 # ---------------------------------------------------------------------------
 # 1. PAGE CONFIG
 # ---------------------------------------------------------------------------
@@ -33,7 +36,7 @@ st.set_page_config(
 # ---------------------------------------------------------------------------
 # 2. CACHED DATA ACCESS & HELPERS
 # ---------------------------------------------------------------------------
-@st.cache_data(ttl=3600, show_spinner="Loading live warehouse tables from Azure MySQL...")
+@st.cache_data(ttl=3600, show_spinner=f"Loading warehouse tables from {DATA_LABEL}...")
 def get_warehouse_data() -> dict:
     return load_warehouse_tables()
 
@@ -203,7 +206,7 @@ def build_market_memo(
     lines += [
         "",
         "---",
-        "*Source: Warehouse site check (BTS FAF5.7.1 + BLS QCEW + BLS CPI-U + DOT FMCSA Motor Carrier Census, Azure MySQL).*",
+        f"*Source: Warehouse site check (BTS FAF5.7.1 + BLS QCEW + BLS CPI-U + DOT FMCSA Motor Carrier Census, {DATA_LABEL}).*",
     ]
     return "\n".join(lines)
 
@@ -294,7 +297,7 @@ def short_label(name: str) -> str:
 try:
     tables = get_warehouse_data()
 except Exception as exc:
-    st.error(f"Could not connect to Azure MySQL: {exc}", icon=":material/error:")
+    st.error(f"Could not load data from {DATA_LABEL}: {exc}", icon=":material/error:")
     st.info("Verify CrossWalk/db_config.env (or DATABASE_URL) is configured and reachable.")
     st.stop()
 
@@ -332,7 +335,7 @@ with st.container(horizontal=True, vertical_alignment="center"):
         st.title("Warehouse site check", icon=":material/warehouse:", anchor=False)
         st.caption("Demand vs. labor capacity, cargo engineering spec, and lease sensitivity across U.S. freight metros.")
     with st.container(horizontal=True, horizontal_alignment="right", width="content", vertical_alignment="center"):
-        st.badge("Azure MySQL · 2018–2024", icon=":material/database:", color="orange")
+        st.badge(f"{DATA_LABEL} · 2018–2024", icon=":material/database:", color="orange")
         if st.button("Definitions", icon=":material/menu_book:", type="tertiary"):
             st.session_state["open_defs"] = True
         with st.popover("Methodology filters", icon=":material/tune:"):
