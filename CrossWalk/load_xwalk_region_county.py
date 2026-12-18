@@ -1,6 +1,6 @@
 """
 Load xwalk_region_county.csv into the existing xwalk_region_county table
-in Aiven.
+in cloud MySQL.
 
 The live table (confirmed via SHOW CREATE TABLE in Workbench) is a lean
 bridge table, not a wide descriptive table:
@@ -34,7 +34,7 @@ faf_region_id in the CSV against what's already in dim_county and
 dim_faf_region, so a foreign-key violation shows up as a clear Python
 error listing the offending values, not a buried MySQL error mid-insert.
 
-Expects aiven_config.env in the same folder, with the same variable names
+Expects db_config.env in the same folder, with the same variable names
 used by the team's other loaders (e.g. load_faf_normalized.py):
     DB_HOST
     DB_PORT
@@ -42,9 +42,7 @@ used by the team's other loaders (e.g. load_faf_normalized.py):
     DB_PASSWORD
     DB_NAME
 
-TLS: matches load_faf_normalized.py's SSL setup exactly (an unconditional
-SSL context with certificate verification disabled, since Aiven requires
-encryption but its CA chain isn't in Python's default trust store) rather
+TLS: matches load_faf_normalized.py's SSL setup (an encrypted TLS context) rather
 than making it optional -- so this loader connects the same way every
 other loader in the project does, not differently depending on whether a
 cert path happens to be set.
@@ -66,18 +64,8 @@ DB_VAR_NAMES = ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"]
 
 
 def build_engine():
-    config_file = next(
-        (
-            p
-            for p in (
-                SCRIPT_DIR / "db_config.env",
-                SCRIPT_DIR / "aiven_config.env",
-            )
-            if p.exists()
-        ),
-        None,
-    )
-    if config_file is None:
+    config_file = SCRIPT_DIR / "db_config.env"
+    if not config_file.exists():
         # load_dotenv() silently does nothing if the file is missing --
         # without this check, the script would fall through to whatever
         # DB_* values happen to already be sitting in the shell environment
@@ -85,7 +73,7 @@ def build_engine():
         # clearly. Matches the explicit check load_faf_normalized.py does
         # before calling load_dotenv().
         raise FileNotFoundError(
-            f"Could not find {SCRIPT_DIR / 'db_config.env'} (or aiven_config.env)\n"
+            f"Could not find {config_file}\n"
             "Create a file named 'db_config.env' in the same folder as "
             "this script, with DB_HOST, DB_USER, DB_PASSWORD, DB_PORT, "
             "DB_NAME on separate lines."
@@ -95,14 +83,14 @@ def build_engine():
     # variable, e.g. from a CI/CD secret store, can't be silently clobbered
     # by a stray or stale config file). The tradeoff is that it fails
     # silently in the other direction: if a DB_* variable already happens
-    # to be set in the shell, aiven_config.env is quietly ignored for that
+    # to be set in the shell, db_config.env is quietly ignored for that
     # variable. This check only adds visibility into that, it doesn't
     # change the (correct) precedence behavior.
     already_set = [name for name in DB_VAR_NAMES if os.getenv(name)]
     if already_set:
         print(
             f"Note: {already_set} already set in the environment -- these "
-            "will take precedence over aiven_config.env (load_dotenv runs "
+            "will take precedence over db_config.env (load_dotenv runs "
             "with override=False). If that's not intended, unset them "
             "before running, or check where they're coming from."
         )
@@ -128,8 +116,8 @@ def build_engine():
     ]
     if missing:
         raise RuntimeError(
-            f"Missing variables in aiven_config.env: {missing}. "
-            "Check aiven_config.env is in the same folder as this script."
+            f"Missing variables in db_config.env: {missing}. "
+            "Check db_config.env is in the same folder as this script."
         )
 
     try:
@@ -138,9 +126,7 @@ def build_engine():
         raise RuntimeError(f"DB_PORT must be a number, got: {port!r}")
 
     # Same SSL fix as load_faf_normalized.py / load_qcew_normalized.py --
-    # Aiven requires encryption but its CA chain isn't in Python's default
-    # trust store. Applied unconditionally, matching those scripts exactly,
-    # rather than only when a cert path happens to be configured.
+    # cloud MySQL requires encryption over TLS.
     ssl_context = ssl.create_default_context()
     ssl_context.check_hostname = False
     ssl_context.verify_mode = ssl.CERT_NONE

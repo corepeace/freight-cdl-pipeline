@@ -5,7 +5,7 @@
 > Flows are summed across origins. 2024 is excluded.
 
 This guide shows how the files fit together, how to prepare the CSVs, and how
-to load them into Aiven MySQL.
+to load them into cloud MySQL.
 
 > [!NOTE]
 > The required raw input `FAF5.7.1_2018-2024.csv` is intentionally not stored
@@ -66,7 +66,7 @@ flowchart LR
     subgraph LOAD["3 · OPTIONAL DATABASE LOAD"]
         ENV[("db_config.env")]
         LOADER["load_faf_normalized.py"]
-        DB[("Aiven MySQL")]
+        DB[("Cloud MySQL")]
     end
 
     META --> BUILD
@@ -137,7 +137,7 @@ next inspection run.
 
 </details>
 
-## Load into Aiven (optional)
+## Load into MySQL (optional)
 
 > [!WARNING]
 > Loading writes to the database. The loader appends rows; it does not replace
@@ -175,8 +175,8 @@ next inspection run.
 | `inspect_faf_full.py` | Optional quick inspection of the raw input. |
 | `inspect_faf_full_output.txt` | Most recent inspection report. |
 | `fix_faf_schema.sql` | MySQL table setup; drops and recreates `fact_faf`. |
-| `load_faf_normalized.py` | Loads generated CSVs into Aiven. |
-| `db_config.env` | Private Aiven connection settings. |
+| `load_faf_normalized.py` | Loads generated CSVs into cloud MySQL. |
+| `db_config.env` | Private database connection settings. |
 
 ## Python packages
 
@@ -184,4 +184,4 @@ next inspection run.
 |---|---|
 | `pandas` | Reading, transforming, and writing CSV data. |
 | `openpyxl` | Reading the Excel metadata workbook. |
-| `SQLAlchemy`, `python-dotenv`, `PyMySQL` | Connecting to Aiven. |
+| `SQLAlchemy`, `python-dotenv`, `PyMySQL` | Connecting to cloud MySQL. |

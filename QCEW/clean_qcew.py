@@ -152,7 +152,7 @@ def main():
     print(f"  Wrote dim_naics.csv ({len(dim_naics)} rows)")
 
     print(
-        "\nDone. All three files are ready to import into Aiven via "
+        "\nDone. All three files are ready to import into cloud MySQL via "
         "Workbench's Table Data Import Wizard, in this order: "
         "dim_naics -> dim_county -> fact_qcew."
     )

@@ -2,7 +2,7 @@
 load_warehouse.py
 --------------------------------------------------------------------
 Applies the canonical MySQL 8.0 schema and loads all pre-cleaned,
-Pandas-compressed datasets into Azure / Aiven MySQL in strict
+Pandas-compressed datasets into Azure MySQL in strict
 foreign-key order using batched multi-row inserts.
 """
 

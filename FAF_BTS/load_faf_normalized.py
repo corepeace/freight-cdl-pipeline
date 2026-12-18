@@ -1,13 +1,13 @@
 """
 load_faf_normalized.py
 Loads the cleaned FAF extract (2018-2023, Truck mode, Domestic+Import,
-destination x commodity grain) into Aiven MySQL.
+destination x commodity grain) into cloud MySQL.
 
 BEFORE running this: run fix_faf_schema.sql in Workbench first --
 it rebuilds fact_faf to match this data's actual columns and adds the
 short-name column to dim_faf_region.
 
-Reads credentials from aiven_config.env, sitting in the SAME folder
+Reads credentials from db_config.env, sitting in the SAME folder
 as this script (same pattern as load_qcew_normalized.py):
     DB_HOST=...
     DB_USER=...
@@ -26,9 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(HERE)
 CONFIG_CANDIDATES = (
     os.path.join(HERE, "db_config.env"),
-    os.path.join(HERE, "aiven_config.env"),
     os.path.join(PROJECT_ROOT, "CrossWalk", "db_config.env"),
-    os.path.join(PROJECT_ROOT, "CrossWalk", "aiven_config.env"),
 )
 CONFIG_FILE = next((p for p in CONFIG_CANDIDATES if os.path.exists(p)), None)
 if CONFIG_FILE is None:

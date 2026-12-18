@@ -75,7 +75,7 @@ def load_warehouse_tables():
 
 
 def _load_raw_from_mysql() -> dict:
-    """Load all normalized tables from Azure / Aiven MySQL via pure-Python PyMySQL."""
+    """Load all normalized tables from Azure MySQL via pure-Python PyMySQL."""
     from db_conn import get_connection  # only needed for the MySQL path
 
     queries = {

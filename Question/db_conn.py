@@ -1,8 +1,8 @@
 """Shared live-database connection helper for Freight–Labor Analytics modules.
 
-Connects to the project MySQL database (Azure or Aiven) via pure-Python PyMySQL with TLS
+Connects to the project cloud MySQL database (Azure) via pure-Python PyMySQL with TLS
 (and optional lazy SQLAlchemy engine support when needed).
-Credentials are read from DATABASE_URL, CrossWalk/db_config.env, or CrossWalk/aiven_config.env.
+Credentials are read from DATABASE_URL or CrossWalk/db_config.env.
 """
 
 import os
@@ -16,7 +16,6 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent
 CONFIG_CANDIDATES = (
     PROJECT_DIR / "CrossWalk" / "db_config.env",
-    PROJECT_DIR / "CrossWalk" / "aiven_config.env",
 )
 
 
@@ -30,7 +29,7 @@ def _resolve_ca_path(ca_path: str) -> str:
 
 
 def _ssl_context(ca_path: str | None = None) -> ssl.SSLContext:
-    """Build TLS context matching Azure / Aiven MySQL requirements."""
+    """Build TLS context matching cloud MySQL requirements."""
     resolved = ca_path or os.getenv("MYSQL_SSL_CA")
     if resolved:
         ctx = ssl.create_default_context(cafile=_resolve_ca_path(resolved))

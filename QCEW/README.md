@@ -2,7 +2,7 @@
 
 > **Purpose**
 > Prepare county-level employment and wage measures for freight-related
-> industries, then load them into Aiven MySQL so the project can analyze labor
+> industries, then load them into cloud MySQL so the project can analyze labor
 > conditions alongside freight activity.
 
 The active QCEW dataset covers **2018–2023**, **private-sector** employers,
@@ -33,11 +33,11 @@ flowchart LR
         NAICS[["dim_naics.csv"]]
     end
 
-    subgraph DB["3 · LOAD INTO AIVEN"]
+    subgraph DB["3 · LOAD INTO MYSQL"]
         SCHEMA["schema_mysql.sql<br/>run in Workbench first"]
         ENV[("db_config.env<br/>private credentials")]
         LOADER["load_qcew_normalized.py"]
-        MYSQL[("Aiven MySQL")]
+        MYSQL[("Cloud MySQL")]
     end
 
     API --> CLEAN
@@ -110,7 +110,7 @@ and the [BLS industry title table](https://data.bls.gov/cew/doc/titles/industry/
 ### `load_qcew_normalized.py` — load the prepared CSVs
 
 This script reads `db_config.env` and appends the three generated CSVs to
-the corresponding Aiven tables, in foreign-key order:
+the corresponding MySQL tables, in foreign-key order:
 
 ```text
 dim_naics.csv → dim_naics
@@ -150,7 +150,7 @@ This requires an internet connection to reach BLS. It writes or overwrites:
 
 ### 2. Prepare the database, if needed
 
-Run `schema_mysql.sql` against the Aiven `defaultdb` in MySQL Workbench before
+Run `schema_mysql.sql` against the MySQL `defaultdb` in MySQL Workbench before
 loading, if the required tables have not already been created.
 
 > [!CAUTION]
@@ -159,7 +159,7 @@ loading, if the required tables have not already been created.
 > `load_qcew_normalized.py` itself only loads the three QCEW CSVs listed above;
 > it does not populate the FAF tables or the crosswalk.
 
-### 3. Load into Aiven (only when intended)
+### 3. Load into MySQL (only when intended)
 
 Make sure `db_config.env` is in this folder and contains `DB_HOST`,
 `DB_USER`, `DB_PASSWORD`, `DB_PORT`, and `DB_NAME`. Keep it private. Then run:
@@ -174,9 +174,9 @@ Make sure `db_config.env` is in this folder and contains `DB_HOST`,
 |---|---|
 | `download_raw_qcew.py` | Downloads the original annual QCEW CSVs into `raw data source/`. |
 | `clean_qcew.py` | Active BLS downloader and CSV-preparation script. |
-| `load_qcew_normalized.py` | Loads the three prepared QCEW CSVs into Aiven. |
+| `load_qcew_normalized.py` | Loads the three prepared QCEW CSVs into cloud MySQL. |
 | `schema_mysql.sql` | Creates the normalized project schema, including QCEW, FAF, and crosswalk tables. |
-| `db_config.env` | Private Aiven connection settings. Do not share or commit. |
+| `db_config.env` | Private database connection settings. Do not share or commit. |
 | `fact_qcew_2018_2023.csv` | QCEW fact data: one row per county, ownership, industry, and year. |
 | `dim_county.csv` | County FIPS codes and county/state names. |
 | `dim_naics.csv` | NAICS codes and industry titles. |

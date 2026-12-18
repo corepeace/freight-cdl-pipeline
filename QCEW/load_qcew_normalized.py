@@ -1,14 +1,14 @@
 """
 load_qcew_normalized.py
 Loads the corrected, normalized QCEW extract (2018-2023, NAICS 484 & 493,
-county-level, private sector) into Aiven MySQL, replacing the old flat
+county-level, private sector) into cloud MySQL, replacing the old flat
 `qcew_freight_labor` table.
 
-Run schema_mysql.sql against your Aiven `defaultdb` first (via phpMyAdmin's
-SQL tab, or `mysql` CLI) to create the 8 tables, then run this script.
+Run schema_mysql.sql against your MySQL `defaultdb` first (via Workbench's
+SQL tab, or `mysql` CLI) to create the tables, then run this script.
 
 Reads credentials from a plain-named config file (not .env, to avoid
-Windows hidden-file confusion): aiven_config.env, sitting in the SAME
+Windows hidden-file confusion): db_config.env, sitting in the SAME
 folder as this script. That file should contain:
     DB_HOST=...
     DB_USER=...
@@ -27,9 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(HERE)
 CONFIG_CANDIDATES = (
     os.path.join(HERE, "db_config.env"),
-    os.path.join(HERE, "aiven_config.env"),
     os.path.join(PROJECT_ROOT, "CrossWalk", "db_config.env"),
-    os.path.join(PROJECT_ROOT, "CrossWalk", "aiven_config.env"),
 )
 CONFIG_FILE = next((p for p in CONFIG_CANDIDATES if os.path.exists(p)), None)
 if CONFIG_FILE is None:
