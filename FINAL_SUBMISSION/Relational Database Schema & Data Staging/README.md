@@ -2,13 +2,13 @@
 
 **Platform:** Warehouse Site Check — Freight Demand & Labor Capacity Decision-Intelligence Platform  
 **Scope:** Freight (2018–2024 FAF5.7.1), Payroll & CPI-U (2018–2025 BLS QCEW/CPI), Motor Carriers (DOT FMCSA)  
-**Database Host:** Azure Database for MySQL 8.0 Flexible Server (`freight-cdl-db.mysql.database.azure.com`, Mandatory TLS 1.2+)
+**Database Host:** Azure Database for MySQL 8.0 Flexible Server (`<your-server>.mysql.database.azure.com`, Mandatory TLS 1.2+)
 
 ---
 
 ## 1. Database Provisioning & Lean Hosting Architecture
 
-- **Host Endpoint:** `freight-cdl-db.mysql.database.azure.com` (`port 3306`, schema `defaultdb`)
+- **Host Endpoint:** `<your-server>.mysql.database.azure.com` (`port 3306`, schema `defaultdb`)
 - **Engine:** MySQL 8.0 InnoDB with full ACID constraints (`utf8mb4` / `utf8mb4_unicode_ci`)
 - **Total Cloud Footprint:** **`71.32 MB`** across **10 normalized tables** (`fact_faf`: `56.20 MB`, `fact_qcew`: `14.55 MB`, dimensions & FMCSA: `0.57 MB`).
 - **Lean Pandas-First Strategy:** Raw federal archives (over `650 MB`) are filtered, zero-padded, balanced, and deduplicated locally in Pandas (`build_qcew_enterprise.py`, `build_faf_enterprise.py`, `build_fmcsa_county.py`, `build_region_crosswalk.py`) prior to loading via `load_warehouse.py`.

@@ -85,5 +85,5 @@ In FAF5 and BLS tables, `LA` always denotes **Louisiana** (`Lake Charles-Jenning
 
 ## 6. Lean Cloud Warehouse & Interactive App
 
-- **Azure MySQL (`freight-cdl-db.mysql.database.azure.com`):** Compact **10-table InnoDB schema** (`71.32 MB` total) after Pandas filtering, FMCSA GVWR/for-hire cleaning (`classdef like '%AUTHORIZED FOR HIRE%'`, `power_units 1–20,000` w/ driver-ratio sanity check), and suppression `NULL` preservation (`schema_mysql.sql`, `load_warehouse.py`).
+- **Azure MySQL (`<your-server>.mysql.database.azure.com`):** Compact **10-table InnoDB schema** (`71.32 MB` total) after Pandas filtering, FMCSA GVWR/for-hire cleaning (`classdef like '%AUTHORIZED FOR HIRE%'`, `power_units 1–20,000` w/ driver-ratio sanity check), and suppression `NULL` preservation (`schema_mysql.sql`, `load_warehouse.py`).
 - **Interactive App ([`dashboard_app.py`](./dashboard_app.py)):** Plain-language site check (`Which markets?`, `Can you staff it?`, `What should you build?`, `Drivers and economics`) featuring **county workforce & FMCSA for-hire drill-downs**, **PDF + Markdown Market Memo export**, and the **Scenario A/B Tornado Lease Calculator**.
